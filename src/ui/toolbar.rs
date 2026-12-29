@@ -8,6 +8,7 @@ pub struct Toolbar;
 impl Toolbar {
     pub fn render_bar(
         sidebar_collapsed: bool,
+        active_title: String,
         toggle: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     ) -> impl IntoElement {
         div()
@@ -42,7 +43,7 @@ impl Toolbar {
                     .text_center()
                     .text_color(rgb(0xffaeb5bf))
                     .text_xs()
-                    .child("Untitled.md"),
+                    .child(active_title),
             )
     }
 }
