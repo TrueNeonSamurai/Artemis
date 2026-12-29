@@ -109,7 +109,7 @@ mod tests {
 
     #[test]
     fn fenced_code_blocks_keep_language_and_get_highlighted() {
-        let html = render("\`\`\`rust\nfn main() {}\n\`\`\`");
+        let html = render("```rust\nfn main() {}\n```");
         assert!(html.contains("language-rust"));
         assert!(html.contains("span"));
     }
