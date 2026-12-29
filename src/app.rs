@@ -1,4 +1,4 @@
-use gpui::{ClickEvent, IntoElement, Render, Window, div, prelude::*, px, rgb};
+use gpui::{ClickEvent, IntoElement, Render, Subscription, Window, div, prelude::*, px, rgb};
 use gpui_kit::component::input::TextareaState;
 
 use crate::ui::{editor::Editor, sidebar::Sidebar, status_bar::StatusBar, toolbar::Toolbar};
@@ -6,12 +6,14 @@ use crate::ui::{editor::Editor, sidebar::Sidebar, status_bar::StatusBar, toolbar
 struct OpenDocument {
     title: String,
     state: gpui::Entity<TextareaState>,
+    source: String,
 }
 
 pub struct ArtemisApp {
     sidebar_collapsed: bool,
     documents: Vec<OpenDocument>,
     active_document: usize,
+    subscriptions: Vec<Subscription>,
 }
 
 impl ArtemisApp {
@@ -21,23 +23,41 @@ impl ArtemisApp {
                 .default_value("# A quiet place to write.\n\nStart writing something wonderful...")
         });
 
+        let first_subscription = cx.observe(&first_document, |this, state, cx| {
+            if let Some(document) = this.documents.first_mut() {
+                document.source = state.read(cx).value().to_string();
+            }
+            cx.notify();
+        });
+
         Self {
             sidebar_collapsed: false,
             documents: vec![OpenDocument {
                 title: "Untitled.md".to_string(),
                 state: first_document,
+                source: "# A quiet place to write.\n\nStart writing something wonderful...".to_string(),
             }],
             active_document: 0,
+            subscriptions: vec![first_subscription],
         }
     }
 
     fn add_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
         let number = self.documents.len() + 1;
         let state = cx.new(|cx| TextareaState::new(window, cx));
+        let index = self.documents.len();
+        let subscription = cx.observe(&state, move |this, state, cx| {
+            if let Some(document) = this.documents.get_mut(index) {
+                document.source = state.read(cx).value().to_string();
+            }
+            cx.notify();
+        });
         self.documents.push(OpenDocument {
             title: format!("Untitled {number}.md"),
             state,
+            source: String::new(),
         });
+        self.subscriptions.push(subscription);
         self.active_document = self.documents.len() - 1;
         cx.notify();
     }
@@ -114,8 +134,10 @@ impl Render for ArtemisApp {
                     .child("+"),
             );
 
-        let active_state = &self.documents[active_document].state;
-        let active_title = self.documents[active_document].title.clone();
+        let active_document = &self.documents[active_document];
+        let active_state = &active_document.state;
+        let active_title = active_document.title.clone();
+        let preview_html = crate::document::Document::new(active_document.source.clone()).render_html();
 
         div()
             .size_full()
@@ -137,7 +159,7 @@ impl Render for ArtemisApp {
                     .flex()
                     .min_h(px(0.))
                     .when(!collapsed, |this| this.child(Sidebar::render_panel()))
-                    .child(Editor::render_panel(active_state)),
+                    .child(Editor::render_panel(active_state, preview_html)),
             )
             .child(StatusBar::render_bar())
     }
