@@ -72,9 +72,19 @@ impl Render for ArtemisApp {
                     .rounded_t_md()
                     .cursor_pointer()
                     .text_sm()
-                    .text_color(if selected { rgb(0xfff0f2f5) } else { rgb(0xffaeb5bf) })
-                    .bg(if selected { rgb(0xff303640) } else { rgb(0xff252a31) })
-                    .when(selected, |tab| tab.border_t_1().border_color(rgb(0xff8da8c8)))
+                    .text_color(if selected {
+                        rgb(0xfff0f2f5)
+                    } else {
+                        rgb(0xffaeb5bf)
+                    })
+                    .bg(if selected {
+                        rgb(0xff303640)
+                    } else {
+                        rgb(0xff252a31)
+                    })
+                    .when(selected, |tab| {
+                        tab.border_t_1().border_color(rgb(0xff8da8c8))
+                    })
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.active_document = index;
                         cx.notify();
