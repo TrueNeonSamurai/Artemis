@@ -13,7 +13,7 @@ pub struct ArtemisApp {
     sidebar_collapsed: bool,
     documents: Vec<OpenDocument>,
     active_document: usize,
-    subscriptions: Vec<Subscription>,
+    _subscriptions: Vec<Subscription>,
 }
 
 impl ArtemisApp {
@@ -35,10 +35,11 @@ impl ArtemisApp {
             documents: vec![OpenDocument {
                 title: "Untitled.md".to_string(),
                 state: first_document,
-                source: "# A quiet place to write.\n\nStart writing something wonderful...".to_string(),
+                source: "# A quiet place to write.\n\nStart writing something wonderful..."
+                    .to_string(),
             }],
             active_document: 0,
-            subscriptions: vec![first_subscription],
+            _subscriptions: vec![first_subscription],
         }
     }
 
@@ -57,7 +58,7 @@ impl ArtemisApp {
             state,
             source: String::new(),
         });
-        self.subscriptions.push(subscription);
+        self._subscriptions.push(subscription);
         self.active_document = self.documents.len() - 1;
         cx.notify();
     }
@@ -137,7 +138,8 @@ impl Render for ArtemisApp {
         let active_document = &self.documents[active_document];
         let active_state = &active_document.state;
         let active_title = active_document.title.clone();
-        let preview_html = crate::document::Document::new(active_document.source.clone()).render_html();
+        let preview_html =
+            crate::document::Document::new(active_document.source.clone()).render_html();
 
         div()
             .size_full()
