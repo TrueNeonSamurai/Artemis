@@ -1,4 +1,4 @@
-use gpui::{div, prelude::*, px, rgb, IntoElement};
+use gpui::{IntoElement, div, prelude::*, px, rgb};
 
 pub struct Editor;
 
@@ -14,8 +14,18 @@ impl Editor {
             .gap(px(20.))
             .bg(rgb(0xfff3f1eb))
             .text_color(rgb(0xff343630))
-            .child(div().text_xs().text_color(rgb(0xff85867f)).child("MARKDOWN"))
-            .child(div().text_3xl().font_semibold().child("A quiet place to write."))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(0xff85867f))
+                    .child("MARKDOWN"),
+            )
+            .child(
+                div()
+                    .text_3xl()
+                    .font_semibold()
+                    .child("A quiet place to write."),
+            )
             .child(
                 div()
                     .text_base()
