@@ -171,6 +171,11 @@ impl Render for ArtemisApp {
                     .when(!collapsed, |this| this.child(Sidebar::render_panel()))
                     .child(Editor::render_panel(active_state, preview_html)),
             )
-            .child(StatusBar::render_bar())
+            .child(StatusBar::render_bar(
+                active_document.document.line_count(),
+                active_document.document.word_count(),
+                active_document.document.character_count(),
+                active_document.document.is_dirty(),
+            ))
     }
 }
