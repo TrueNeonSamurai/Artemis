@@ -1,30 +1,110 @@
-use gpui::{ClickEvent, IntoElement, Render, Window, div, prelude::*, px, rgb};
+use gpui::{ClickEvent, FontWeight, IntoElement, Render, Window, div, prelude::*, px, rgb};
 use gpui_kit::component::input::TextareaState;
 
 use crate::ui::{editor::Editor, sidebar::Sidebar, status_bar::StatusBar, toolbar::Toolbar};
 
+struct OpenDocument {
+    title: String,
+    state: gpui::Entity<TextareaState>,
+}
+
 pub struct ArtemisApp {
     sidebar_collapsed: bool,
-    document: gpui::Entity<TextareaState>,
+    documents: Vec<OpenDocument>,
+    active_document: usize,
 }
 
 impl ArtemisApp {
     pub fn new(window: &mut Window, cx: &mut gpui::Context<Self>) -> Self {
-        let document = cx.new(|cx| {
+        let first_document = cx.new(|cx| {
             TextareaState::new(window, cx)
                 .default_value("# A quiet place to write.\n\nStart writing something wonderful...")
         });
 
         Self {
             sidebar_collapsed: false,
-            document,
+            documents: vec![OpenDocument {
+                title: "Untitled.md".to_string(),
+                state: first_document,
+            }],
+            active_document: 0,
         }
+    }
+
+    fn add_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
+        let number = self.documents.len() + 1;
+        let state = cx.new(|cx| TextareaState::new(window, cx));
+        self.documents.push(OpenDocument {
+            title: format!("Untitled {number}.md"),
+            state,
+        });
+        self.active_document = self.documents.len() - 1;
+        cx.notify();
     }
 }
 
 impl Render for ArtemisApp {
     fn render(&mut self, _window: &mut Window, cx: &mut gpui::Context<Self>) -> impl IntoElement {
         let collapsed = self.sidebar_collapsed;
+        let active_document = self.active_document;
+
+        let tabs = div()
+            .w_full()
+            .h(px(42.))
+            .px(px(12.))
+            .flex()
+            .items_end()
+            .gap(px(4.))
+            .bg(rgb(0xff202329))
+            .border_b_1()
+            .border_color(rgb(0xff343a43))
+            .children(self.documents.iter().enumerate().map(|(index, document)| {
+                let selected = index == active_document;
+                div()
+                    .id(format!("document-tab-{index}"))
+                    .h(px(34.))
+                    .min_w(px(112.))
+                    .max_w(px(190.))
+                    .px(px(12.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded_t_md()
+                    .cursor_pointer()
+                    .text_sm()
+                    .text_color(if selected { rgb(0xfff0f2f5) } else { rgb(0xffaeb5bf) })
+                    .bg(if selected { rgb(0xff303640) } else { rgb(0xff252a31) })
+                    .when(selected, |tab| tab.border_t_1().border_color(rgb(0xff8da8c8)))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.active_document = index;
+                        cx.notify();
+                    }))
+                    .child(
+                        div()
+                            .max_w(px(164.))
+                            .overflow_hidden()
+                            .text_ellipsis()
+                            .child(document.title.clone()),
+                    )
+            }))
+            .child(
+                div()
+                    .id("new-document-tab")
+                    .size(px(30.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded_md()
+                    .cursor_pointer()
+                    .text_color(rgb(0xffc4cad2))
+                    .text_lg()
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.add_document(window, cx);
+                    }))
+                    .child("+"),
+            );
+
+        let active_state = &self.documents[active_document].state;
 
         div()
             .size_full()
@@ -38,13 +118,14 @@ impl Render for ArtemisApp {
                     cx.notify();
                 }),
             ))
+            .child(tabs)
             .child(
                 div()
                     .flex_1()
                     .flex()
                     .min_h(px(0.))
                     .when(!collapsed, |this| this.child(Sidebar::render_panel()))
-                    .child(Editor::render_panel(&self.document)),
+                    .child(Editor::render_panel(active_state)),
             )
             .child(StatusBar::render_bar())
     }
