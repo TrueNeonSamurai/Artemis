@@ -9,6 +9,7 @@ pub struct SessionDocument {
     pub title: String,
     pub source: String,
     pub path: Option<PathBuf>,
+    pub dirty: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -106,11 +107,13 @@ mod tests {
                 title: "Notes.md".into(),
                 source: "# Notes".into(),
                 path: None,
+                dirty: true,
             },
             SessionDocument {
                 title: "Draft.md".into(),
                 source: "Unsaved draft".into(),
                 path: Some("draft.md".into()),
+                dirty: true,
             },
         ];
 
@@ -127,6 +130,7 @@ mod tests {
                 title: "Only.md".into(),
                 source: String::new(),
                 path: None,
+                dirty: false,
             }],
         );
         assert_eq!(snapshot.active_document, 0);

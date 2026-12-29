@@ -32,6 +32,20 @@ impl Document {
         }
     }
 
+    /// Restores a document from a recovery snapshot.
+    pub fn restore(
+        source: impl Into<String>,
+        path: Option<PathBuf>,
+        dirty: bool,
+    ) -> Self {
+        Self {
+            source: source.into(),
+            path,
+            revision: u64::from(dirty),
+            saved_revision: 0,
+        }
+    }
+
     /// Opens a UTF-8 Markdown file from disk.
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
         let path = path.as_ref();

@@ -39,30 +39,77 @@ pub struct ArtemisApp {
 
 impl ArtemisApp {
     pub fn new(window: &mut Window, cx: &mut gpui::Context<Self>) -> Self {
-        let initial_source = "# A quiet place to write.\n\nStart writing something wonderful...";
-        let first_document =
-            cx.new(|cx| TextareaState::new(window, cx).default_value(initial_source));
-
-        let first_subscription = cx.observe(&first_document, |this, state, cx| {
-            if let Some(document) = this.documents.first_mut() {
-                document
-                    .document
-                    .set_source(state.read(cx).value().to_string());
+        let restored = crate::session::load().ok().flatten();
+        let recovered = restored.is_some();
+        let (saved_documents, active_document) = match restored {
+            Some(snapshot) if !snapshot.documents.is_empty() => {
+                (snapshot.documents, snapshot.active_document)
             }
-            cx.notify();
-        });
+            _ => (
+                vec![crate::session::SessionDocument {
+                    title: "Untitled.md".to_string(),
+                    source: "# A quiet place to write.\n\nStart writing something wonderful..."
+                        .to_string(),
+                    path: None,
+                    dirty: false,
+                }],
+                0,
+            ),
+        };
+
+        let mut documents = Vec::with_capacity(saved_documents.len());
+        let mut subscriptions = Vec::with_capacity(saved_documents.len());
+
+        for (index, saved) in saved_documents.into_iter().enumerate() {
+            let source = saved.source.clone();
+            let state =
+                cx.new(|cx| TextareaState::new(window, cx).default_value(&source));
+            let document =
+                crate::document::Document::restore(source, saved.path, saved.dirty);
+            documents.push(OpenDocument {
+                title: saved.title,
+                state: state.clone(),
+                document,
+            });
+
+            let subscription = cx.observe(&state, move |this, state, cx| {
+                if let Some(document) = this.documents.get_mut(index) {
+                    document
+                        .document
+                        .set_source(state.read(cx).value().to_string());
+                }
+                this.persist_session();
+                cx.notify();
+            });
+            subscriptions.push(subscription);
+        }
 
         Self {
             sidebar_collapsed: false,
-            documents: vec![OpenDocument {
-                title: "Untitled.md".to_string(),
-                state: first_document,
-                document: crate::document::Document::new(initial_source),
-            }],
-            active_document: 0,
-            file_message: "Ready".to_string(),
-            _subscriptions: vec![first_subscription],
+            documents,
+            active_document,
+            file_message: if recovered {
+                "Recovered previous session".to_string()
+            } else {
+                "Ready".to_string()
+            },
+            _subscriptions: subscriptions,
         }
+    }
+
+    fn persist_session(&self) {
+        let documents = self
+            .documents
+            .iter()
+            .map(|document| crate::session::SessionDocument {
+                title: document.title.clone(),
+                source: document.document.source().to_string(),
+                path: document.document.path().map(Path::to_path_buf),
+                dirty: document.document.is_dirty(),
+            })
+            .collect();
+        let snapshot = crate::session::SessionSnapshot::new(self.active_document, documents);
+        let _ = crate::session::save(&snapshot);
     }
 
     fn open_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
@@ -101,11 +148,13 @@ impl ArtemisApp {
                 state.update(cx, |state, cx| state.set_value(source, window, cx));
 
                 self.file_message = format!("Opened {title}");
+                self.persist_session();
             }
             Err(error) => {
                 self.file_message = format!("Open failed: {error}");
             }
         }
+        self.persist_session();
         cx.notify();
     }
 
@@ -121,6 +170,7 @@ impl ArtemisApp {
             Ok(()) => self.file_message = format!("Saved {title}"),
             Err(error) => self.file_message = format!("Save failed: {error}"),
         }
+        self.persist_session();
         cx.notify();
     }
 
@@ -145,6 +195,7 @@ impl ArtemisApp {
                 self.file_message = format!("Save failed: {error}");
             }
         }
+        self.persist_session();
         cx.notify();
     }
 
@@ -230,6 +281,7 @@ impl ArtemisApp {
         }
 
         self.file_message = "Tab closed".to_string();
+        self.persist_session();
         cx.notify();
     }
 
@@ -286,6 +338,7 @@ impl ArtemisApp {
             }
         }
 
+        let _ = crate::session::clear();
         true
     }
 
@@ -309,6 +362,7 @@ impl ArtemisApp {
         self._subscriptions.push(subscription);
         self.active_document = self.documents.len() - 1;
         self.file_message = "New document".to_string();
+        self.persist_session();
         cx.notify();
     }
 }
