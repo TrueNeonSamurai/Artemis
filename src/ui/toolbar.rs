@@ -1,4 +1,4 @@
-use gpui::{div, prelude::*, px, rgb, ClickEvent, IntoElement, Window, App};
+use gpui::{App, ClickEvent, IntoElement, Window, div, prelude::*, px, rgb};
 
 pub struct Toolbar;
 
