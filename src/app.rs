@@ -6,40 +6,15 @@ use gpui_kit::component::input::TextareaState;
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
 use std::path::{Path, PathBuf};
 
-gpui::actions!(
-    artemis_actions,
-    [
-        NewFile,
-        OpenFile,
-        SaveFile,
-        SaveFileAs,
-        CloseTab
-    ]
-);
+gpui::actions!(artemis_actions, [NewFile, OpenFile, SaveFile, SaveFileAs, CloseTab]);
 
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("secondary-n", NewFile, Some("Artemis")),
-        KeyBinding::new(
-            "secondary-o",
-            OpenFile,
-            Some("Artemis"),
-        ),
-        KeyBinding::new(
-            "secondary-s",
-            SaveFile,
-            Some("Artemis"),
-        ),
-        KeyBinding::new(
-            "secondary-shift-s",
-            SaveFileAs,
-            Some("Artemis"),
-        ),
-        KeyBinding::new(
-            "secondary-w",
-            CloseTab,
-            Some("Artemis"),
-        ),
+        KeyBinding::new("secondary-o", OpenFile, Some("Artemis")),
+        KeyBinding::new("secondary-s", SaveFile, Some("Artemis")),
+        KeyBinding::new("secondary-shift-s", SaveFileAs, Some("Artemis")),
+        KeyBinding::new("secondary-w", CloseTab, Some("Artemis")),
     ]);
 }
 
@@ -384,31 +359,21 @@ impl Render for ArtemisApp {
 
         div()
             .key_context("Artemis")
-            .on_action(
-                cx.listener(|this, _: &NewFile, window, cx| {
-                    this.add_document(window, cx);
-                }),
-            )
-            .on_action(
-                cx.listener(|this, _: &OpenFile, window, cx| {
-                    this.open_document(window, cx);
-                }),
-            )
-            .on_action(
-                cx.listener(|this, _: &SaveFile, _, cx| {
-                    this.save_active_document(cx);
-                }),
-            )
-            .on_action(
-                cx.listener(|this, _: &SaveFileAs, _, cx| {
-                    this.save_active_document_as(cx);
-                }),
-            )
-            .on_action(
-                cx.listener(|this, _: &CloseTab, window, cx| {
-                    this.close_active_document(window, cx);
-                }),
-            )
+            .on_action(cx.listener(|this, _: &NewFile, window, cx| {
+                this.add_document(window, cx);
+            }))
+            .on_action(cx.listener(|this, _: &OpenFile, window, cx| {
+                this.open_document(window, cx);
+            }))
+            .on_action(cx.listener(|this, _: &SaveFile, _, cx| {
+                this.save_active_document(cx);
+            }))
+            .on_action(cx.listener(|this, _: &SaveFileAs, _, cx| {
+                this.save_active_document_as(cx);
+            }))
+            .on_action(cx.listener(|this, _: &CloseTab, window, cx| {
+                this.close_active_document(window, cx);
+            }))
             .size_full()
             .flex()
             .flex_col()
