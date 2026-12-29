@@ -1,7 +1,7 @@
 use gpui::{ClickEvent, IntoElement, Render, Subscription, Window, div, prelude::*, px, rgb};
 use gpui_kit::component::input::TextareaState;
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::ui::{editor::Editor, sidebar::Sidebar, status_bar::StatusBar, toolbar::Toolbar};
 
@@ -239,7 +239,7 @@ impl ArtemisApp {
     }
 }
 
-fn file_title(path: &PathBuf) -> String {
+fn file_title(path: &Path) -> String {
     path.file_name()
         .and_then(|name| name.to_str())
         .unwrap_or("Untitled.md")
