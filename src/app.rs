@@ -251,18 +251,19 @@ impl ArtemisApp {
 
             match result {
                 MessageDialogResult::Yes => {
-                    let save_result = if let Some(path) = document.document.path().map(Path::to_path_buf) {
-                        document.document.save_to(&path)
-                    } else {
-                        let Some(path) = FileDialog::new()
-                            .add_filter("Markdown", &["md", "markdown", "mdown"])
-                            .set_file_name(&document.title)
-                            .save_file()
-                        else {
-                            return false;
+                    let save_result =
+                        if let Some(path) = document.document.path().map(Path::to_path_buf) {
+                            document.document.save_to(&path)
+                        } else {
+                            let Some(path) = FileDialog::new()
+                                .add_filter("Markdown", &["md", "markdown", "mdown"])
+                                .set_file_name(&document.title)
+                                .save_file()
+                            else {
+                                return false;
+                            };
+                            document.document.save_to(&path)
                         };
-                        document.document.save_to(&path)
-                    };
 
                     match save_result {
                         Ok(()) => {
@@ -273,9 +274,7 @@ impl ArtemisApp {
                         Err(error) => {
                             MessageDialog::new()
                                 .set_title("Could not save document")
-                                .set_description(format!(
-                                    "Artemis will remain open.\n\n{error}"
-                                ))
+                                .set_description(format!("Artemis will remain open.\n\n{error}"))
                                 .set_buttons(MessageButtons::Ok)
                                 .show();
                             return false;
@@ -290,7 +289,6 @@ impl ArtemisApp {
 
         true
     }
-
 
     fn add_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
         let number = self.documents.len() + 1;
