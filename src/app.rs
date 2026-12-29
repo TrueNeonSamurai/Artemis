@@ -52,7 +52,9 @@ impl ArtemisApp {
         let index = self.documents.len();
         let subscription = cx.observe(&state, move |this, state, cx| {
             if let Some(document) = this.documents.get_mut(index) {
-                document.source = state.read(cx).value().to_string();
+                document
+                    .document
+                    .set_source(state.read(cx).value().to_string());
             }
             cx.notify();
         });
