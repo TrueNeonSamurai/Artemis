@@ -7,4 +7,5 @@ license = "MIT"
 repository = "https://github.com/TrueNeonSamurai/Artemis"
 
 [dependencies]
+comrak = "0.41"
 gpui-kit = "1.2"
