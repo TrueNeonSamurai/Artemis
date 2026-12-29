@@ -1,4 +1,4 @@
-use gpui::{ClickEvent, FontWeight, IntoElement, Render, Window, div, prelude::*, px, rgb};
+use gpui::{ClickEvent, IntoElement, Render, Window, div, prelude::*, px, rgb};
 use gpui_kit::component::input::TextareaState;
 
 use crate::ui::{editor::Editor, sidebar::Sidebar, status_bar::StatusBar, toolbar::Toolbar};
@@ -105,6 +105,7 @@ impl Render for ArtemisApp {
             );
 
         let active_state = &self.documents[active_document].state;
+        let active_title = self.documents[active_document].title.clone();
 
         div()
             .size_full()
@@ -113,6 +114,7 @@ impl Render for ArtemisApp {
             .bg(rgb(0xff17191d))
             .child(Toolbar::render_bar(
                 collapsed,
+                active_title,
                 cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.sidebar_collapsed = !this.sidebar_collapsed;
                     cx.notify();
