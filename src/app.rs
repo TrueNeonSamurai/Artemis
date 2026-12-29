@@ -76,18 +76,14 @@ impl ArtemisApp {
     }
 
     fn save_active_document(&mut self, cx: &mut gpui::Context<Self>) {
-        if self.documents[self.active_document]
-            .document
-            .path()
-            .is_none()
-        {
+        let index = self.active_document;
+        if self.documents[index].document.path().is_none() {
             self.save_active_document_as(cx);
             return;
         }
 
-        let document = &mut self.documents[self.active_document].document;
-        let title = self.documents[self.active_document].title.clone();
-        match document.save() {
+        let title = self.documents[index].title.clone();
+        match self.documents[index].document.save() {
             Ok(()) => self.file_message = format!("Saved {title}"),
             Err(error) => self.file_message = format!("Save failed: {error}"),
         }
