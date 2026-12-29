@@ -5,7 +5,7 @@
 //! extensions. Parsing is kept separate from GPUI so it can be tested alone.
 
 use comrak::plugins::syntect::SyntectAdapter;
-use comrak::{markdown_to_html_with_plugins, Options, Plugins};
+use comrak::{Options, Plugins, markdown_to_html_with_plugins};
 
 /// Render Markdown V3 source to HTML.
 ///
