@@ -4,7 +4,7 @@
 //! with Discord-style inline formatting and selected writing-focused
 //! extensions. Parsing is kept separate from GPUI so it can be tested alone.
 
-use comrak::plugins::Plugins;
+use comrak::options::Plugins;
 use comrak::plugins::syntect::SyntectAdapter;
 use comrak::{Options, markdown_to_html_with_plugins};
 
