@@ -3,7 +3,7 @@ use gpui::{IntoElement, div, prelude::*, px, rgb};
 pub struct StatusBar;
 
 impl StatusBar {
-    pub fn render_bar() -> impl IntoElement {
+    pub fn render_bar(line_count: usize, word_count: usize, character_count: usize, is_dirty: bool) -> impl IntoElement {
         div()
             .h(px(28.))
             .w_full()
@@ -14,7 +14,14 @@ impl StatusBar {
             .bg(rgb(0xff202329))
             .text_xs()
             .text_color(rgb(0xffb5bbc4))
-            .child("Ln 1, Col 1")
-            .child("Markdown · UTF-8")
+            .child(format!(
+                "{} lines · {} words · {} characters",
+                line_count, word_count, character_count
+            ))
+            .child(if is_dirty {
+                "Markdown · UTF-8 · Unsaved"
+            } else {
+                "Markdown · UTF-8 · Saved"
+            })
     }
 }
