@@ -6,7 +6,10 @@ use gpui_kit::component::input::TextareaState;
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
 use std::path::{Path, PathBuf};
 
-gpui::actions!(artemis_actions, [NewFile, OpenFile, SaveFile, SaveFileAs, CloseTab]);
+gpui::actions!(
+    artemis_actions,
+    [NewFile, OpenFile, SaveFile, SaveFileAs, CloseTab]
+);
 
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
