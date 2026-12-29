@@ -1,7 +1,7 @@
 mod app;
 mod ui;
 
-use gpui::{App, AppContext, WindowOptions};
+use gpui::{App, AppContext, TaskExt, WindowOptions};
 
 fn main() {
     gpui_platform::application().run(|cx: &mut App| {
@@ -9,7 +9,5 @@ fn main() {
             cx.new(|_| app::ArtemisApp::default())
         })
         .detach_and_log_err(cx);
-
-        cx.activate(true);
     });
 }

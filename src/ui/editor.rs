@@ -1,4 +1,4 @@
-use gpui::{IntoElement, div, prelude::*, px, rgb};
+use gpui::{FontWeight, IntoElement, div, prelude::*, px, rgb};
 
 pub struct Editor;
 
@@ -23,7 +23,7 @@ impl Editor {
             .child(
                 div()
                     .text_3xl()
-                    .font_semibold()
+                    .font_weight(FontWeight::SEMIBOLD)
                     .child("A quiet place to write."),
             )
             .child(
@@ -33,7 +33,12 @@ impl Editor {
                     .child("A little space for your thoughts, ideas, and everything else."),
             )
             .child(div().h(px(1.)).w_full().bg(rgb(0xffdedcd4)))
-            .child(div().text_xl().font_medium().child("Your next chapter"))
+            .child(
+                div()
+                    .text_xl()
+                    .font_weight(FontWeight::MEDIUM)
+                    .child("Your next chapter"),
+            )
             .child(
                 div()
                     .text_base()

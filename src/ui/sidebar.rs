@@ -1,4 +1,4 @@
-use gpui::{IntoElement, div, prelude::*, px, rgb};
+use gpui::{FontWeight, IntoElement, div, prelude::*, px, rgb};
 
 pub struct Sidebar;
 
@@ -20,7 +20,12 @@ impl Sidebar {
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child(div().font_semibold().text_sm().child("Library"))
+                    .child(
+                        div()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_sm()
+                            .child("Library"),
+                    )
                     .child(div().text_color(rgb(0xffaeb5bf)).child("+")),
             )
             .child(

@@ -1,4 +1,7 @@
-use gpui::{App, ClickEvent, IntoElement, Window, div, prelude::*, px, rgb};
+use gpui::{
+    App, ClickEvent, FontWeight, IntoElement, StatefulInteractiveElement, Window, div, prelude::*,
+    px, rgb,
+};
 
 pub struct Toolbar;
 
@@ -19,6 +22,7 @@ impl Toolbar {
             .border_color(rgb(0xff343a43))
             .child(
                 div()
+                    .id("sidebar-toggle")
                     .text_color(rgb(0xffd9dde3))
                     .text_sm()
                     .cursor_pointer()
@@ -28,7 +32,7 @@ impl Toolbar {
             .child(
                 div()
                     .text_color(rgb(0xffe9ecef))
-                    .font_medium()
+                    .font_weight(FontWeight::MEDIUM)
                     .text_sm()
                     .child("Artemis"),
             )
