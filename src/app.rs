@@ -586,10 +586,7 @@ impl Render for ArtemisApp {
                                     ))
                                     .child(div().text_sm().child(title))
                                     .child(
-                                        div()
-                                            .text_xs()
-                                            .text_color(rgb(0xff929aa5))
-                                            .child(location),
+                                        div().text_xs().text_color(rgb(0xff929aa5)).child(location),
                                     )
                             });
                         layout.child(
@@ -618,7 +615,7 @@ impl Render for ArtemisApp {
                                             .text_color(rgb(0xff929aa5))
                                             .child("Files you open will appear here."),
                                     )
-                                })
+                                }),
                         )
                     })
                     .child(Editor::render_panel(active_state, preview_html)),
