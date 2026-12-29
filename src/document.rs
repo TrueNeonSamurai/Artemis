@@ -3,7 +3,6 @@
 //! This module deliberately has no GPUI dependency. The UI edits a document;
 //! it does not own the document's content or Markdown behaviour.
 
-use comrak::{Options, markdown_to_html};
 
 /// A single editable Markdown document.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,10 +72,9 @@ impl Document {
         self.source.lines().count().max(1)
     }
 
-    /// Converts the current Markdown source to HTML using Comrak's CommonMark
-    /// implementation. Artemis-specific syntax will be layered on this parser.
+    /// Converts the current source using the Artemis Markdown V3 dialect.
     pub fn render_html(&self) -> String {
-        markdown_to_html(&self.source, &Options::default())
+        crate::markdown::render(&self.source)
     }
 }
 
