@@ -6,7 +6,7 @@ use crate::ui::{editor::Editor, sidebar::Sidebar, status_bar::StatusBar, toolbar
 struct OpenDocument {
     title: String,
     state: gpui::Entity<TextareaState>,
-    source: String,
+    document: crate::document::Document,
 }
 
 pub struct ArtemisApp {
@@ -25,7 +25,9 @@ impl ArtemisApp {
 
         let first_subscription = cx.observe(&first_document, |this, state, cx| {
             if let Some(document) = this.documents.first_mut() {
-                document.source = state.read(cx).value().to_string();
+                document
+                    .document
+                    .set_source(state.read(cx).value().to_string());
             }
             cx.notify();
         });
@@ -35,8 +37,9 @@ impl ArtemisApp {
             documents: vec![OpenDocument {
                 title: "Untitled.md".to_string(),
                 state: first_document,
-                source: "# A quiet place to write.\n\nStart writing something wonderful..."
-                    .to_string(),
+                document: crate::document::Document::new(
+                    "# A quiet place to write.\n\nStart writing something wonderful...",
+                ),
             }],
             active_document: 0,
             _subscriptions: vec![first_subscription],
@@ -56,7 +59,7 @@ impl ArtemisApp {
         self.documents.push(OpenDocument {
             title: format!("Untitled {number}.md"),
             state,
-            source: String::new(),
+            document: crate::document::Document::default(),
         });
         self._subscriptions.push(subscription);
         self.active_document = self.documents.len() - 1;
@@ -115,7 +118,11 @@ impl Render for ArtemisApp {
                             .max_w(px(164.))
                             .overflow_hidden()
                             .text_ellipsis()
-                            .child(document.title.clone()),
+                            .child(if document.document.is_dirty() {
+                                format!("{} •", document.title)
+                            } else {
+                                document.title.clone()
+                            }),
                     )
             }))
             .child(
@@ -138,8 +145,7 @@ impl Render for ArtemisApp {
         let active_document = &self.documents[active_document];
         let active_state = &active_document.state;
         let active_title = active_document.title.clone();
-        let preview_html =
-            crate::document::Document::new(active_document.source.clone()).render_html();
+        let preview_html = active_document.document.render_html();
 
         div()
             .size_full()
