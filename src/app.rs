@@ -233,7 +233,6 @@ impl ArtemisApp {
         cx.notify();
     }
 
-
     fn confirm_window_close(&mut self) -> bool {
         for document in &mut self.documents {
             if !document.document.is_dirty() {
