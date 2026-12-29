@@ -64,7 +64,10 @@ impl Editor {
                         div()
                             .flex_1()
                             .min_h(px(0.))
-                            .child(TextView::html("artemis-live-preview", preview_html).scrollable(true)),
+                            .child(
+                                TextView::html("artemis-live-preview", preview_html)
+                                    .scrollable(true),
+                            ),
                     ),
             )
     }
