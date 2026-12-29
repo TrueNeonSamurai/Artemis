@@ -3,6 +3,7 @@ extern crate gpui_kit as gpui;
 mod app;
 mod document;
 mod markdown;
+mod session;
 mod ui;
 
 use gpui_kit::assets::Assets;
