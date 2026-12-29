@@ -5,7 +5,8 @@
 //! extensions. Parsing is kept separate from GPUI so it can be tested alone.
 
 use comrak::plugins::syntect::SyntectAdapter;
-use comrak::{Options, Plugins, markdown_to_html_with_plugins};
+use comrak::plugins::Plugins;
+use comrak::{Options, markdown_to_html_with_plugins};
 
 /// Render Markdown V3 source to HTML.
 ///
@@ -41,7 +42,7 @@ pub fn render(source: &str) -> String {
     let mut html = markdown_to_html_with_plugins(&prepared, &options, &plugins);
 
     for (marker, embed) in embeds {
-        let paragraph = format!("<p>{marker}</p>\n");
+        let paragraph = format!("<p>{marker}</p>\\n");
         html = html.replace(&paragraph, &embed);
         html = html.replace(&marker, &embed);
     }
@@ -58,17 +59,17 @@ fn extract_tenor_embeds(source: &str) -> (String, Vec<(String, String)>) {
         if let Some(id) = tenor_media_id(line.trim()) {
             let marker = format!("ARTEMIS_TENOR_EMBED_{}TOKEN", embeds.len());
             let embed = format!(
-                "<div class=\"artemis-tenor-embed\"><iframe src=\"https://tenor.com/embed/{id}\" title=\"Tenor GIF\" loading=\"lazy\" allowfullscreen></iframe></div>"
+                "<div class=\\"artemis-tenor-embed\\"><iframe src=\\"https://tenor.com/embed/{id}\\" title=\\"Tenor GIF\\" loading=\\"lazy\\" allowfullscreen></iframe></div>"
             );
             embeds.push((marker.clone(), embed));
             output.push_str(&marker);
         } else {
             output.push_str(line);
         }
-        output.push('\n');
+        output.push('\\n');
     }
 
-    if !source.ends_with('\n') {
+    if !source.ends_with('\\n') {
         output.pop();
     }
 
@@ -103,32 +104,32 @@ mod tests {
         assert!(html.contains("<em>italic</em>"));
         assert!(html.contains("<u>underlined</u>"));
         assert!(html.contains("<del>gone</del>"));
-        assert!(html.contains("class=\"spoiler\""));
+        assert!(html.contains("class=\\"spoiler\\""));
     }
 
     #[test]
     fn fenced_code_blocks_keep_language_and_get_highlighted() {
-        let html = render("```rust\nfn main() {}\n```");
+        let html = render("```rust\\nfn main() {}\\n```");
         assert!(html.contains("language-rust"));
         assert!(html.contains("span"));
     }
 
     #[test]
     fn tables_and_checklists_are_enabled() {
-        let html = render("| Task |\n| --- |\n| [x] Done |");
+        let html = render("| Task |\\n| --- |\\n| [x] Done |");
         assert!(html.contains("<table>"));
-        assert!(html.contains("type=\"checkbox\""));
+        assert!(html.contains("type=\\"checkbox\\""));
     }
 
     #[test]
     fn callouts_are_enabled() {
-        let html = render("> [!NOTE]\n> Remember this");
+        let html = render("> [!NOTE]\\n> Remember this");
         assert!(html.contains("markdown-alert-note"));
     }
 
     #[test]
     fn footnotes_are_enabled() {
-        let html = render("A note[^one].\n\n[^one]: Footnote text.");
+        let html = render("A note[^one].\\n\\n[^one]: Footnote text.");
         assert!(html.contains("footnote-ref"));
         assert!(html.contains("Footnote text."));
     }
