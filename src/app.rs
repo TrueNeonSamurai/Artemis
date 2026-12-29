@@ -160,7 +160,12 @@ impl ArtemisApp {
         cx.notify();
     }
 
-    fn open_recent_document(&mut self, index: usize, window: &mut Window, cx: &mut gpui::Context<Self>) {
+    fn open_recent_document(
+        &mut self,
+        index: usize,
+        window: &mut Window,
+        cx: &mut gpui::Context<Self>,
+    ) {
         let Some(path) = self.recent_files.get(index).cloned() else {
             return;
         };
@@ -168,7 +173,9 @@ impl ArtemisApp {
         if self.documents[self.active_document].document.is_dirty() {
             let result = MessageDialog::new()
                 .set_title("Unsaved changes")
-                .set_description("This document has unsaved changes. Discard them and open another file?")
+                .set_description(
+                    "This document has unsaved changes. Discard them and open another file?",
+                )
                 .set_buttons(MessageButtons::YesNo)
                 .show();
 
@@ -186,7 +193,9 @@ impl ArtemisApp {
                 let active = self.active_document;
                 self.documents[active].document = document;
                 self.documents[active].title = title.clone();
-                self.documents[active].state.update(cx, |state, cx| state.set_value(source, window, cx));
+                self.documents[active]
+                    .state
+                    .update(cx, |state, cx| state.set_value(source, window, cx));
                 crate::recent::record(&path);
                 self.recent_files = crate::recent::load();
                 self.file_message = format!("Opened {title}");
@@ -559,22 +568,30 @@ impl Render for ArtemisApp {
                     .flex()
                     .min_h(px(0.))
                     .when(!collapsed, |layout| {
-                        let recent_items = self.recent_files.iter().enumerate().map(|(index, path)| {
-                            let title = file_title(path);
-                            let location = path.display().to_string();
-                            div()
-                                .id(format!("recent-file-{index}"))
-                                .w_full()
-                                .p(px(8.))
-                                .rounded_md()
-                                .cursor_pointer()
-                                .hover(|style| style.bg(rgb(0xff343a43)))
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                    this.open_recent_document(index, window, cx);
-                                }))
-                                .child(div().text_sm().child(title))
-                                .child(div().text_xs().text_color(rgb(0xff929aa5)).child(location))
-                        });
+                        let recent_items =
+                            self.recent_files.iter().enumerate().map(|(index, path)| {
+                                let title = file_title(path);
+                                let location = path.display().to_string();
+                                div()
+                                    .id(format!("recent-file-{index}"))
+                                    .w_full()
+                                    .p(px(8.))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .hover(|style| style.bg(rgb(0xff343a43)))
+                                    .on_click(cx.listener(
+                                        move |this, _: &ClickEvent, window, cx| {
+                                            this.open_recent_document(index, window, cx);
+                                        },
+                                    ))
+                                    .child(div().text_sm().child(title))
+                                    .child(
+                                        div()
+                                            .text_xs()
+                                            .text_color(rgb(0xff929aa5))
+                                            .child(location),
+                                    )
+                            });
                         layout.child(
                             div()
                                 .w(px(248.))
@@ -587,10 +604,20 @@ impl Render for ArtemisApp {
                                 .border_r_1()
                                 .border_color(rgb(0xff343a43))
                                 .text_color(rgb(0xffe3e7eb))
-                                .child(div().font_weight(gpui::FontWeight::SEMIBOLD).text_sm().child("Recent files"))
+                                .child(
+                                    div()
+                                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                                        .text_sm()
+                                        .child("Recent files"),
+                                )
                                 .children(recent_items)
                                 .when(self.recent_files.is_empty(), |panel| {
-                                    panel.child(div().text_xs().text_color(rgb(0xff929aa5)).child("Files you open will appear here."))
+                                    panel.child(
+                                        div()
+                                            .text_xs()
+                                            .text_color(rgb(0xff929aa5))
+                                            .child("Files you open will appear here."),
+                                    )
                                 })
                         )
                     })

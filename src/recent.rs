@@ -12,7 +12,11 @@ fn recent_file_path() -> Option<PathBuf> {
     } else {
         std::env::var_os("XDG_CONFIG_HOME")
             .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(PathBuf::from).map(|home| home.join(".config")))
+            .or_else(|| {
+                std::env::var_os("HOME")
+                    .map(PathBuf::from)
+                    .map(|home| home.join(".config"))
+            })
     };
     base.map(|directory| directory.join("Artemis").join("recent.json"))
 }
