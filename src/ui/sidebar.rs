@@ -1,4 +1,4 @@
-use gpui::{div, prelude::*, px, rgb, IntoElement};
+use gpui::{IntoElement, div, prelude::*, px, rgb};
 
 pub struct Sidebar;
 
@@ -34,7 +34,12 @@ impl Sidebar {
                     .child(div().text_sm().child("▤"))
                     .child(div().text_sm().child("Untitled.md")),
             )
-            .child(div().text_xs().text_color(rgb(0xffaeb5bf)).child("WORKSPACE"))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(0xffaeb5bf))
+                    .child("WORKSPACE"),
+            )
             .child(div().text_sm().child("◷   Recent"))
             .child(div().text_sm().child("▰   Documents"))
             .child(div().text_sm().child("☆   Favorites"))
