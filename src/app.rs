@@ -21,11 +21,9 @@ pub struct ArtemisApp {
 
 impl ArtemisApp {
     pub fn new(window: &mut Window, cx: &mut gpui::Context<Self>) -> Self {
-        let initial_source =
-            "# A quiet place to write.\n\nStart writing something wonderful...";
-        let first_document = cx.new(|cx| {
-            TextareaState::new(window, cx).default_value(initial_source)
-        });
+        let initial_source = "# A quiet place to write.\n\nStart writing something wonderful...";
+        let first_document =
+            cx.new(|cx| TextareaState::new(window, cx).default_value(initial_source));
 
         let first_subscription = cx.observe(&first_document, |this, state, cx| {
             if let Some(document) = this.documents.first_mut() {
