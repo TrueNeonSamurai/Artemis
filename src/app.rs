@@ -46,6 +46,43 @@ impl ArtemisApp {
         }
     }
 
+    fn close_active_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
+        // Never discard edits: a dirty tab stays open until save support is available.
+        if self.documents[self.active_document].document.is_dirty() {
+            return;
+        }
+
+        self.documents.remove(self.active_document);
+
+        if self.documents.is_empty() {
+            let state = cx.new(|cx| TextareaState::new(window, cx));
+            self.documents.push(OpenDocument {
+                title: "Untitled.md".to_string(),
+                state,
+                document: crate::document::Document::default(),
+            });
+        }
+
+        self.active_document = self.active_document.min(self.documents.len() - 1);
+
+        // Observers capture document indices, so rebuild them after the vector shifts.
+        self._subscriptions.clear();
+        for (index, document) in self.documents.iter().enumerate() {
+            let state = document.state.clone();
+            let subscription = cx.observe(&state, move |this, state, cx| {
+                if let Some(document) = this.documents.get_mut(index) {
+                    document
+                        .document
+                        .set_source(state.read(cx).value().to_string());
+                }
+                cx.notify();
+            });
+            self._subscriptions.push(subscription);
+        }
+
+        cx.notify();
+    }
+
     fn add_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
         let number = self.documents.len() + 1;
         let state = cx.new(|cx| TextareaState::new(window, cx));
@@ -127,6 +164,22 @@ impl Render for ArtemisApp {
                             }),
                     )
             }))
+            .child(
+                div()
+                    .id("close-document-tab")
+                    .size(px(30.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded_md()
+                    .cursor_pointer()
+                    .text_color(rgb(0xffc4cad2))
+                    .text_lg()
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.close_active_document(window, cx);
+                    }))
+                    .child("×"),
+            )
             .child(
                 div()
                     .id("new-document-tab")
