@@ -275,6 +275,7 @@ impl ArtemisApp {
                         .document
                         .set_source(state.read(cx).value().to_string());
                 }
+                this.persist_session();
                 cx.notify();
             });
             self._subscriptions.push(subscription);
@@ -352,6 +353,7 @@ impl ArtemisApp {
                     .document
                     .set_source(state.read(cx).value().to_string());
             }
+            this.persist_session();
             cx.notify();
         });
         self.documents.push(OpenDocument {
@@ -418,6 +420,7 @@ impl Render for ArtemisApp {
                     })
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.active_document = index;
+                        this.persist_session();
                         cx.notify();
                     }))
                     .child(
