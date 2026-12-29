@@ -131,13 +131,60 @@ impl ArtemisApp {
     }
 
     fn close_active_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
-        if self.documents[self.active_document].document.is_dirty() {
-            self.file_message = "Save this document before closing it".to_string();
-            cx.notify();
-            return;
+        let index = self.active_document;
+        if self.documents[index].document.is_dirty() {
+            let result = MessageDialog::new()
+                .set_title("Unsaved changes")
+                .set_description("Save changes before closing this tab?")
+                .set_buttons(MessageButtons::YesNoCancel)
+                .show();
+
+            match result {
+                MessageDialogResult::Yes => {
+                    let save_result = if self.documents[index].document.path().is_some() {
+                        self.documents[index].document.save()
+                    } else {
+                        let suggested_name = self.documents[index].title.clone();
+                        let Some(path) = FileDialog::new()
+                            .add_filter("Markdown", &["md", "markdown", "mdown"])
+                            .set_file_name(&suggested_name)
+                            .save_file()
+                        else {
+                            self.file_message = "Close cancelled; changes kept".to_string();
+                            cx.notify();
+                            return;
+                        };
+                        self.documents[index].document.save_to(&path)
+                    };
+
+                    match save_result {
+                        Ok(()) => {
+                            if let Some(path) = self.documents[index].document.path() {
+                                self.documents[index].title = file_title(path);
+                            }
+                        }
+                        Err(error) => {
+                            self.file_message = format!("Close cancelled; save failed: {error}");
+                            cx.notify();
+                            return;
+                        }
+                    }
+                }
+                MessageDialogResult::No => {}
+                MessageDialogResult::Cancel => {
+                    self.file_message = "Close cancelled; changes kept".to_string();
+                    cx.notify();
+                    return;
+                }
+                _ => {
+                    self.file_message = "Close cancelled; changes kept".to_string();
+                    cx.notify();
+                    return;
+                }
+            }
         }
 
-        self.documents.remove(self.active_document);
+        self.documents.remove(index);
 
         if self.documents.is_empty() {
             let state = cx.new(|cx| TextareaState::new(window, cx));
