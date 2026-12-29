@@ -1,5 +1,7 @@
 use gpui::{ClickEvent, IntoElement, Render, Subscription, Window, div, prelude::*, px, rgb};
 use gpui_kit::component::input::TextareaState;
+use rfd::FileDialog;
+use std::path::PathBuf;
 
 use crate::ui::{editor::Editor, sidebar::Sidebar, status_bar::StatusBar, toolbar::Toolbar};
 
@@ -13,14 +15,16 @@ pub struct ArtemisApp {
     sidebar_collapsed: bool,
     documents: Vec<OpenDocument>,
     active_document: usize,
+    file_message: String,
     _subscriptions: Vec<Subscription>,
 }
 
 impl ArtemisApp {
     pub fn new(window: &mut Window, cx: &mut gpui::Context<Self>) -> Self {
+        let initial_source =
+            "# A quiet place to write.\n\nStart writing something wonderful...";
         let first_document = cx.new(|cx| {
-            TextareaState::new(window, cx)
-                .default_value("# A quiet place to write.\n\nStart writing something wonderful...")
+            TextareaState::new(window, cx).default_value(initial_source)
         });
 
         let first_subscription = cx.observe(&first_document, |this, state, cx| {
@@ -37,18 +41,89 @@ impl ArtemisApp {
             documents: vec![OpenDocument {
                 title: "Untitled.md".to_string(),
                 state: first_document,
-                document: crate::document::Document::new(
-                    "# A quiet place to write.\n\nStart writing something wonderful...",
-                ),
+                document: crate::document::Document::new(initial_source),
             }],
             active_document: 0,
+            file_message: "Ready".to_string(),
             _subscriptions: vec![first_subscription],
         }
     }
 
+    fn open_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
+        let Some(path) = FileDialog::new()
+            .add_filter("Markdown", &["md", "markdown", "mdown"])
+            .pick_file()
+        else {
+            return;
+        };
+
+        match crate::document::Document::open(&path) {
+            Ok(document) => {
+                let source = document.source().to_string();
+                let title = file_title(&path);
+                let index = self.active_document;
+                let state = self.documents[index].state.clone();
+
+                self.documents[index].document = document;
+                self.documents[index].title = title.clone();
+                state.update(cx, |state, cx| state.set_value(source, window, cx));
+
+                self.file_message = format!("Opened {title}");
+            }
+            Err(error) => {
+                self.file_message = format!("Open failed: {error}");
+            }
+        }
+        cx.notify();
+    }
+
+    fn save_active_document(&mut self, cx: &mut gpui::Context<Self>) {
+        if self.documents[self.active_document]
+            .document
+            .path()
+            .is_none()
+        {
+            self.save_active_document_as(cx);
+            return;
+        }
+
+        let document = &mut self.documents[self.active_document].document;
+        let title = self.documents[self.active_document].title.clone();
+        match document.save() {
+            Ok(()) => self.file_message = format!("Saved {title}"),
+            Err(error) => self.file_message = format!("Save failed: {error}"),
+        }
+        cx.notify();
+    }
+
+    fn save_active_document_as(&mut self, cx: &mut gpui::Context<Self>) {
+        let suggested_name = self.documents[self.active_document].title.clone();
+        let Some(path) = FileDialog::new()
+            .add_filter("Markdown", &["md", "markdown", "mdown"])
+            .set_file_name(&suggested_name)
+            .save_file()
+        else {
+            return;
+        };
+
+        let document = &mut self.documents[self.active_document].document;
+        match document.save_to(&path) {
+            Ok(()) => {
+                let title = file_title(&path);
+                self.documents[self.active_document].title = title.clone();
+                self.file_message = format!("Saved {title}");
+            }
+            Err(error) => {
+                self.file_message = format!("Save failed: {error}");
+            }
+        }
+        cx.notify();
+    }
+
     fn close_active_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
-        // Never discard edits: a dirty tab stays open until save support is available.
         if self.documents[self.active_document].document.is_dirty() {
+            self.file_message = "Save this document before closing it".to_string();
+            cx.notify();
             return;
         }
 
@@ -65,7 +140,6 @@ impl ArtemisApp {
 
         self.active_document = self.active_document.min(self.documents.len() - 1);
 
-        // Observers capture document indices, so rebuild them after the vector shifts.
         self._subscriptions.clear();
         for (index, document) in self.documents.iter().enumerate() {
             let state = document.state.clone();
@@ -80,6 +154,7 @@ impl ArtemisApp {
             self._subscriptions.push(subscription);
         }
 
+        self.file_message = "Tab closed".to_string();
         cx.notify();
     }
 
@@ -102,8 +177,16 @@ impl ArtemisApp {
         });
         self._subscriptions.push(subscription);
         self.active_document = self.documents.len() - 1;
+        self.file_message = "New document".to_string();
         cx.notify();
     }
+}
+
+fn file_title(path: &PathBuf) -> String {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("Untitled.md")
+        .to_string()
 }
 
 impl Render for ArtemisApp {
@@ -214,6 +297,15 @@ impl Render for ArtemisApp {
                     this.sidebar_collapsed = !this.sidebar_collapsed;
                     cx.notify();
                 }),
+                cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.open_document(window, cx);
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.save_active_document(cx);
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.save_active_document_as(cx);
+                }),
             ))
             .child(tabs)
             .child(
@@ -229,6 +321,7 @@ impl Render for ArtemisApp {
                 active_document.document.word_count(),
                 active_document.document.character_count(),
                 active_document.document.is_dirty(),
+                self.file_message.clone(),
             ))
     }
 }

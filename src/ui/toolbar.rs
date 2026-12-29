@@ -10,6 +10,9 @@ impl Toolbar {
         sidebar_collapsed: bool,
         active_title: String,
         toggle: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        open: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        save: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        save_as: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     ) -> impl IntoElement {
         div()
             .h(px(46.))
@@ -44,6 +47,45 @@ impl Toolbar {
                     .text_color(rgb(0xffaeb5bf))
                     .text_xs()
                     .child(active_title),
+            )
+            .child(
+                div()
+                    .id("open-markdown-file")
+                    .px(px(10.))
+                    .py(px(6.))
+                    .rounded_md()
+                    .cursor_pointer()
+                    .text_color(rgb(0xffd9dde3))
+                    .text_sm()
+                    .hover(|style| style.bg(rgb(0xff343a43)))
+                    .on_click(open)
+                    .child("Open"),
+            )
+            .child(
+                div()
+                    .id("save-markdown-file")
+                    .px(px(10.))
+                    .py(px(6.))
+                    .rounded_md()
+                    .cursor_pointer()
+                    .text_color(rgb(0xffd9dde3))
+                    .text_sm()
+                    .hover(|style| style.bg(rgb(0xff343a43)))
+                    .on_click(save)
+                    .child("Save"),
+            )
+            .child(
+                div()
+                    .id("save-markdown-file-as")
+                    .px(px(10.))
+                    .py(px(6.))
+                    .rounded_md()
+                    .cursor_pointer()
+                    .text_color(rgb(0xffd9dde3))
+                    .text_sm()
+                    .hover(|style| style.bg(rgb(0xff343a43)))
+                    .on_click(save_as)
+                    .child("Save As"),
             )
     }
 }
