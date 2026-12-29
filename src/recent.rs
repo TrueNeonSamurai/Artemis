@@ -42,6 +42,9 @@ pub fn record(path: &Path) {
         if let Ok(bytes) = serde_json::to_vec(&paths) {
             let temporary = file.with_extension("json.tmp");
             if std::fs::write(&temporary, bytes).is_ok() {
+                if file.exists() {
+                    let _ = std::fs::remove_file(&file);
+                }
                 let _ = std::fs::rename(temporary, file);
             }
         }

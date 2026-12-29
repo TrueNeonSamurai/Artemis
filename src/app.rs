@@ -21,7 +21,7 @@ pub fn bind_keys(cx: &mut App) {
     ]);
 }
 
-use crate::ui::{editor::Editor, sidebar::Sidebar, status_bar::StatusBar, toolbar::Toolbar};
+use crate::ui::{editor::Editor, status_bar::StatusBar, toolbar::Toolbar};
 
 struct OpenDocument {
     title: String,
@@ -558,17 +558,42 @@ impl Render for ArtemisApp {
                     .flex_1()
                     .flex()
                     .min_h(px(0.))
-                    .when(!collapsed, |this| {
-                let recent = self.recent_files.iter().map(|path| {
-                    (file_title(path), path.display().to_string())
-                }).collect::<Vec<_>>();
-                this.child(Sidebar::render_panel(
-                    recent,
-                    cx.listener(|this, index: &usize, window, cx| {
-                        this.open_recent_document(*index, window, cx);
-                    }),
-                ))
-            })
+                    .when(!collapsed, |layout| {
+                        let recent_items = self.recent_files.iter().enumerate().map(|(index, path)| {
+                            let title = file_title(path);
+                            let location = path.display().to_string();
+                            div()
+                                .id(format!("recent-file-{index}"))
+                                .w_full()
+                                .p(px(8.))
+                                .rounded_md()
+                                .cursor_pointer()
+                                .hover(|style| style.bg(rgb(0xff343a43)))
+                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                    this.open_recent_document(index, window, cx);
+                                }))
+                                .child(div().text_sm().child(title))
+                                .child(div().text_xs().text_color(rgb(0xff929aa5)).child(location))
+                        });
+                        layout.child(
+                            div()
+                                .w(px(248.))
+                                .h_full()
+                                .p(px(16.))
+                                .flex()
+                                .flex_col()
+                                .gap(px(10.))
+                                .bg(rgb(0xff252a31))
+                                .border_r_1()
+                                .border_color(rgb(0xff343a43))
+                                .text_color(rgb(0xffe3e7eb))
+                                .child(div().font_weight(gpui::FontWeight::SEMIBOLD).text_sm().child("Recent files"))
+                                .children(recent_items)
+                                .when(self.recent_files.is_empty(), |panel| {
+                                    panel.child(div().text_xs().text_color(rgb(0xff929aa5)).child("Files you open will appear here."))
+                                })
+                        )
+                    })
                     .child(Editor::render_panel(active_state, preview_html)),
             )
             .child(StatusBar::render_bar(
