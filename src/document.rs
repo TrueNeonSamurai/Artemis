@@ -3,7 +3,6 @@
 //! This module deliberately has no GPUI dependency. The UI edits a document;
 //! it does not own the document's content or Markdown behaviour.
 
-
 /// A single editable Markdown document.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Document {
