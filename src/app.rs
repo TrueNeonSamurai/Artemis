@@ -1,17 +1,45 @@
-use gpui::{App, ClickEvent, IntoElement, KeyBinding, Render, Subscription, Window, div, prelude::*, px, rgb};
+use gpui::{
+    App, ClickEvent, IntoElement, KeyBinding, Render, Subscription, Window, div, prelude::*, px,
+    rgb,
+};
 use gpui_kit::component::input::TextareaState;
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
 use std::path::{Path, PathBuf};
 
-gpui::actions!(artemis_actions, [NewDocument, OpenDocument, SaveDocument, SaveDocumentAs, CloseDocument]);
+gpui::actions!(
+    artemis_actions,
+    [
+        NewDocument,
+        OpenDocument,
+        SaveDocument,
+        SaveDocumentAs,
+        CloseDocument
+    ]
+);
 
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("secondary-n", artemis_actions::NewDocument, Some("Artemis")),
-        KeyBinding::new("secondary-o", artemis_actions::OpenDocument, Some("Artemis")),
-        KeyBinding::new("secondary-s", artemis_actions::SaveDocument, Some("Artemis")),
-        KeyBinding::new("secondary-shift-s", artemis_actions::SaveDocumentAs, Some("Artemis")),
-        KeyBinding::new("secondary-w", artemis_actions::CloseDocument, Some("Artemis")),
+        KeyBinding::new(
+            "secondary-o",
+            artemis_actions::OpenDocument,
+            Some("Artemis"),
+        ),
+        KeyBinding::new(
+            "secondary-s",
+            artemis_actions::SaveDocument,
+            Some("Artemis"),
+        ),
+        KeyBinding::new(
+            "secondary-shift-s",
+            artemis_actions::SaveDocumentAs,
+            Some("Artemis"),
+        ),
+        KeyBinding::new(
+            "secondary-w",
+            artemis_actions::CloseDocument,
+            Some("Artemis"),
+        ),
     ]);
 }
 
@@ -356,21 +384,31 @@ impl Render for ArtemisApp {
 
         div()
             .key_context("Artemis")
-            .on_action(cx.listener(|this, _: &artemis_actions::NewDocument, window, cx| {
-                this.add_document(window, cx);
-            }))
-            .on_action(cx.listener(|this, _: &artemis_actions::OpenDocument, window, cx| {
-                this.open_document(window, cx);
-            }))
-            .on_action(cx.listener(|this, _: &artemis_actions::SaveDocument, _, cx| {
-                this.save_active_document(cx);
-            }))
-            .on_action(cx.listener(|this, _: &artemis_actions::SaveDocumentAs, _, cx| {
-                this.save_active_document_as(cx);
-            }))
-            .on_action(cx.listener(|this, _: &artemis_actions::CloseDocument, window, cx| {
-                this.close_active_document(window, cx);
-            }))
+            .on_action(
+                cx.listener(|this, _: &artemis_actions::NewDocument, window, cx| {
+                    this.add_document(window, cx);
+                }),
+            )
+            .on_action(
+                cx.listener(|this, _: &artemis_actions::OpenDocument, window, cx| {
+                    this.open_document(window, cx);
+                }),
+            )
+            .on_action(
+                cx.listener(|this, _: &artemis_actions::SaveDocument, _, cx| {
+                    this.save_active_document(cx);
+                }),
+            )
+            .on_action(
+                cx.listener(|this, _: &artemis_actions::SaveDocumentAs, _, cx| {
+                    this.save_active_document_as(cx);
+                }),
+            )
+            .on_action(
+                cx.listener(|this, _: &artemis_actions::CloseDocument, window, cx| {
+                    this.close_active_document(window, cx);
+                }),
+            )
             .size_full()
             .flex()
             .flex_col()
