@@ -3,7 +3,12 @@ use gpui::{IntoElement, div, prelude::*, px, rgb};
 pub struct StatusBar;
 
 impl StatusBar {
-    pub fn render_bar(line_count: usize, word_count: usize, character_count: usize, is_dirty: bool) -> impl IntoElement {
+    pub fn render_bar(
+        line_count: usize,
+        word_count: usize,
+        character_count: usize,
+        is_dirty: bool,
+    ) -> impl IntoElement {
         div()
             .h(px(28.))
             .w_full()
