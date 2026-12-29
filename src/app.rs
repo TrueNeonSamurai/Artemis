@@ -9,35 +9,35 @@ use std::path::{Path, PathBuf};
 gpui::actions!(
     artemis_actions,
     [
-        NewDocument,
-        OpenDocument,
-        SaveDocument,
-        SaveDocumentAs,
-        CloseDocument
+        NewFile,
+        OpenFile,
+        SaveFile,
+        SaveFileAs,
+        CloseTab
     ]
 );
 
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
-        KeyBinding::new("secondary-n", artemis_actions::NewDocument, Some("Artemis")),
+        KeyBinding::new("secondary-n", NewFile, Some("Artemis")),
         KeyBinding::new(
             "secondary-o",
-            artemis_actions::OpenDocument,
+            OpenFile,
             Some("Artemis"),
         ),
         KeyBinding::new(
             "secondary-s",
-            artemis_actions::SaveDocument,
+            SaveFile,
             Some("Artemis"),
         ),
         KeyBinding::new(
             "secondary-shift-s",
-            artemis_actions::SaveDocumentAs,
+            SaveFileAs,
             Some("Artemis"),
         ),
         KeyBinding::new(
             "secondary-w",
-            artemis_actions::CloseDocument,
+            CloseTab,
             Some("Artemis"),
         ),
     ]);
@@ -385,27 +385,27 @@ impl Render for ArtemisApp {
         div()
             .key_context("Artemis")
             .on_action(
-                cx.listener(|this, _: &artemis_actions::NewDocument, window, cx| {
+                cx.listener(|this, _: &NewFile, window, cx| {
                     this.add_document(window, cx);
                 }),
             )
             .on_action(
-                cx.listener(|this, _: &artemis_actions::OpenDocument, window, cx| {
+                cx.listener(|this, _: &OpenFile, window, cx| {
                     this.open_document(window, cx);
                 }),
             )
             .on_action(
-                cx.listener(|this, _: &artemis_actions::SaveDocument, _, cx| {
+                cx.listener(|this, _: &SaveFile, _, cx| {
                     this.save_active_document(cx);
                 }),
             )
             .on_action(
-                cx.listener(|this, _: &artemis_actions::SaveDocumentAs, _, cx| {
+                cx.listener(|this, _: &SaveFileAs, _, cx| {
                     this.save_active_document_as(cx);
                 }),
             )
             .on_action(
-                cx.listener(|this, _: &artemis_actions::CloseDocument, window, cx| {
+                cx.listener(|this, _: &CloseTab, window, cx| {
                     this.close_active_document(window, cx);
                 }),
             )
