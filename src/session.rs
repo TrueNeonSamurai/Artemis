@@ -38,18 +38,25 @@ pub fn session_file_path() -> Option<PathBuf> {
     #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(PathBuf::from).map(|home| home.join(".config")));
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .map(PathBuf::from)
+                .map(|home| home.join(".config"))
+        });
 
     base.map(|directory| directory.join("Artemis").join("session.json"))
 }
 
 pub fn save(snapshot: &SessionSnapshot) -> io::Result<()> {
     let path = session_file_path().ok_or_else(|| {
-        io::Error::new(io::ErrorKind::NotFound, "could not locate the user config directory")
+        io::Error::new(
+            io::ErrorKind::NotFound,
+            "could not locate the user config directory",
+        )
     })?;
-    let directory = path.parent().ok_or_else(|| {
-        io::Error::new(io::ErrorKind::InvalidInput, "invalid session file path")
-    })?;
+    let directory = path
+        .parent()
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "invalid session file path"))?;
     std::fs::create_dir_all(directory)?;
 
     let bytes = serde_json::to_vec(snapshot)
@@ -114,11 +121,14 @@ mod tests {
 
     #[test]
     fn snapshot_clamps_active_index() {
-        let snapshot = SessionSnapshot::new(99, vec![SessionDocument {
-            title: "Only.md".into(),
-            source: String::new(),
-            path: None,
-        }]);
+        let snapshot = SessionSnapshot::new(
+            99,
+            vec![SessionDocument {
+                title: "Only.md".into(),
+                source: String::new(),
+                path: None,
+            }],
+        );
         assert_eq!(snapshot.active_document, 0);
     }
 
