@@ -33,11 +33,7 @@ impl Document {
     }
 
     /// Restores a document from a recovery snapshot.
-    pub fn restore(
-        source: impl Into<String>,
-        path: Option<PathBuf>,
-        dirty: bool,
-    ) -> Self {
+    pub fn restore(source: impl Into<String>, path: Option<PathBuf>, dirty: bool) -> Self {
         Self {
             source: source.into(),
             path,
