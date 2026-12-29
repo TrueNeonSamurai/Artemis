@@ -1,8 +1,6 @@
 use gpui::{div, prelude::*, px, rgb, ClickEvent, IntoElement, Render, Window};
 
-use self::ui::{editor::Editor, sidebar::Sidebar, status_bar::StatusBar, toolbar::Toolbar};
-
-mod ui;
+use crate::ui::{editor::Editor, sidebar::Sidebar, status_bar::StatusBar, toolbar::Toolbar};
 
 #[derive(Default)]
 pub struct ArtemisApp {
