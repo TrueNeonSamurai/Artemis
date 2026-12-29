@@ -1,0 +1,44 @@
+use gpui::{div, prelude::*, px, rgb, ClickEvent, IntoElement, Window, App};
+
+pub struct Toolbar;
+
+impl Toolbar {
+    pub fn render_bar(
+        sidebar_collapsed: bool,
+        toggle: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> impl IntoElement {
+        div()
+            .h(px(46.))
+            .w_full()
+            .px(px(16.))
+            .flex()
+            .items_center()
+            .gap(px(12.))
+            .bg(rgb(0xff202329))
+            .border_b_1()
+            .border_color(rgb(0xff343a43))
+            .child(
+                div()
+                    .text_color(rgb(0xffd9dde3))
+                    .text_sm()
+                    .cursor_pointer()
+                    .on_click(toggle)
+                    .child(if sidebar_collapsed { "☰" } else { "◧" }),
+            )
+            .child(
+                div()
+                    .text_color(rgb(0xffe9ecef))
+                    .font_medium()
+                    .text_sm()
+                    .child("Artemis"),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .text_center()
+                    .text_color(rgb(0xffaeb5bf))
+                    .text_xs()
+                    .child("Untitled.md"),
+            )
+    }
+}
