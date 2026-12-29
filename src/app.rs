@@ -34,6 +34,7 @@ pub struct ArtemisApp {
     documents: Vec<OpenDocument>,
     active_document: usize,
     file_message: String,
+    recent_files: Vec<PathBuf>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -86,6 +87,7 @@ impl ArtemisApp {
             sidebar_collapsed: false,
             documents,
             active_document,
+            recent_files: crate::recent::load(),
             file_message: if recovered {
                 "Recovered previous session".to_string()
             } else {
@@ -146,6 +148,8 @@ impl ArtemisApp {
                 state.update(cx, |state, cx| state.set_value(source, window, cx));
 
                 self.file_message = format!("Opened {title}");
+                crate::recent::record(&path);
+                self.recent_files = crate::recent::load();
                 self.persist_session();
             }
             Err(error) => {
@@ -153,6 +157,43 @@ impl ArtemisApp {
             }
         }
         self.persist_session();
+        cx.notify();
+    }
+
+    fn open_recent_document(&mut self, index: usize, window: &mut Window, cx: &mut gpui::Context<Self>) {
+        let Some(path) = self.recent_files.get(index).cloned() else {
+            return;
+        };
+
+        if self.documents[self.active_document].document.is_dirty() {
+            let result = MessageDialog::new()
+                .set_title("Unsaved changes")
+                .set_description("This document has unsaved changes. Discard them and open another file?")
+                .set_buttons(MessageButtons::YesNo)
+                .show();
+
+            if result != MessageDialogResult::Yes {
+                self.file_message = "Open cancelled; unsaved changes kept".to_string();
+                cx.notify();
+                return;
+            }
+        }
+
+        match crate::document::Document::open(&path) {
+            Ok(document) => {
+                let source = document.source().to_string();
+                let title = file_title(&path);
+                let active = self.active_document;
+                self.documents[active].document = document;
+                self.documents[active].title = title.clone();
+                self.documents[active].state.update(cx, |state, cx| state.set_value(source, window, cx));
+                crate::recent::record(&path);
+                self.recent_files = crate::recent::load();
+                self.file_message = format!("Opened {title}");
+                self.persist_session();
+            }
+            Err(error) => self.file_message = format!("Could not open recent file: {error}"),
+        }
         cx.notify();
     }
 
@@ -188,6 +229,8 @@ impl ArtemisApp {
                 let title = file_title(&path);
                 self.documents[self.active_document].title = title.clone();
                 self.file_message = format!("Saved {title}");
+                crate::recent::record(&path);
+                self.recent_files = crate::recent::load();
             }
             Err(error) => {
                 self.file_message = format!("Save failed: {error}");
@@ -515,7 +558,17 @@ impl Render for ArtemisApp {
                     .flex_1()
                     .flex()
                     .min_h(px(0.))
-                    .when(!collapsed, |this| this.child(Sidebar::render_panel()))
+                    .when(!collapsed, |this| {
+                let recent = self.recent_files.iter().map(|path| {
+                    (file_title(path), path.display().to_string())
+                }).collect::<Vec<_>>();
+                this.child(Sidebar::render_panel(
+                    recent,
+                    cx.listener(|this, index: &usize, window, cx| {
+                        this.open_recent_document(*index, window, cx);
+                    }),
+                ))
+            })
                     .child(Editor::render_panel(active_state, preview_html)),
             )
             .child(StatusBar::render_bar(
