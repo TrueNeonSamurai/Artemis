@@ -1,6 +1,6 @@
 use gpui::{ClickEvent, IntoElement, Render, Subscription, Window, div, prelude::*, px, rgb};
 use gpui_kit::component::input::TextareaState;
-use rfd::FileDialog;
+use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
 use std::path::PathBuf;
 
 use crate::ui::{editor::Editor, sidebar::Sidebar, status_bar::StatusBar, toolbar::Toolbar};
@@ -48,6 +48,22 @@ impl ArtemisApp {
     }
 
     fn open_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
+        if self.documents[self.active_document].document.is_dirty() {
+            let result = MessageDialog::new()
+                .set_title("Unsaved changes")
+                .set_description(
+                    "This document has unsaved changes. Discard them and open another file?",
+                )
+                .set_buttons(MessageButtons::YesNo)
+                .show();
+
+            if result != MessageDialogResult::Yes {
+                self.file_message = "Open cancelled; unsaved changes kept".to_string();
+                cx.notify();
+                return;
+            }
+        }
+
         let Some(path) = FileDialog::new()
             .add_filter("Markdown", &["md", "markdown", "mdown"])
             .pick_file()
