@@ -16,27 +16,43 @@ pub struct Document {
 }
 
 impl Default for Document {
-    fn default() -> Self { Self::new("") }
+    fn default() -> Self {
+        Self::new("")
+    }
 }
 
 impl Document {
     /// Creates a new, unsaved document from Markdown source.
     pub fn new(source: impl Into<String>) -> Self {
-        Self { source: source.into(), path: None, revision: 0, saved_revision: 0 }
+        Self {
+            source: source.into(),
+            path: None,
+            revision: 0,
+            saved_revision: 0,
+        }
     }
 
     /// Opens a UTF-8 Markdown file from disk.
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
         let path = path.as_ref();
         let source = std::fs::read_to_string(path)?;
-        Ok(Self { source, path: Some(path.to_path_buf()), revision: 0, saved_revision: 0 })
+        Ok(Self {
+            source,
+            path: Some(path.to_path_buf()),
+            revision: 0,
+            saved_revision: 0,
+        })
     }
 
     /// Returns the exact Markdown source currently held by this document.
-    pub fn source(&self) -> &str { &self.source }
+    pub fn source(&self) -> &str {
+        &self.source
+    }
 
     /// Returns the associated file path, if this document has been saved before.
-    pub fn path(&self) -> Option<&Path> { self.path.as_deref() }
+    pub fn path(&self) -> Option<&Path> {
+        self.path.as_deref()
+    }
 
     /// Replaces the source. The revision advances only when content changes.
     pub fn set_source(&mut self, source: impl Into<String>) {
@@ -73,25 +89,39 @@ impl Document {
     }
 
     /// Marks the current revision as saved.
-    pub fn mark_saved(&mut self) { self.saved_revision = self.revision; }
+    pub fn mark_saved(&mut self) {
+        self.saved_revision = self.revision;
+    }
 
     /// Whether the document has edits that have not been marked as saved.
-    pub fn is_dirty(&self) -> bool { self.revision != self.saved_revision }
+    pub fn is_dirty(&self) -> bool {
+        self.revision != self.saved_revision
+    }
 
     /// Monotonically advances when the source changes.
-    pub fn revision(&self) -> u64 { self.revision }
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
 
     /// Number of Unicode scalar values in the source.
-    pub fn character_count(&self) -> usize { self.source.chars().count() }
+    pub fn character_count(&self) -> usize {
+        self.source.chars().count()
+    }
 
     /// Number of whitespace-separated words in the source.
-    pub fn word_count(&self) -> usize { self.source.split_whitespace().count() }
+    pub fn word_count(&self) -> usize {
+        self.source.split_whitespace().count()
+    }
 
     /// Number of source lines. An empty document contains one empty line.
-    pub fn line_count(&self) -> usize { self.source.lines().count().max(1) }
+    pub fn line_count(&self) -> usize {
+        self.source.lines().count().max(1)
+    }
 
     /// Converts the current source using the Artemis Markdown V3 dialect.
-    pub fn render_html(&self) -> String { crate::markdown::render(&self.source) }
+    pub fn render_html(&self) -> String {
+        crate::markdown::render(&self.source)
+    }
 }
 
 #[cfg(test)]
@@ -100,7 +130,10 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     fn temporary_file() -> std::path::PathBuf {
-        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
         std::env::temp_dir().join(format!("artemis-document-{nonce}.md"))
     }
 
@@ -174,7 +207,10 @@ mod tests {
     #[test]
     fn save_without_path_returns_invalid_input() {
         let mut document = Document::new("Unsaved");
-        assert_eq!(document.save().unwrap_err().kind(), std::io::ErrorKind::InvalidInput);
+        assert_eq!(
+            document.save().unwrap_err().kind(),
+            std::io::ErrorKind::InvalidInput
+        );
     }
 
     #[test]
