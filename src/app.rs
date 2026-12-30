@@ -295,12 +295,7 @@ impl ArtemisApp {
         self.close_document(index, window, cx);
     }
 
-    fn close_document(
-        &mut self,
-        index: usize,
-        window: &mut Window,
-        cx: &mut gpui::Context<Self>,
-    ) {
+    fn close_document(&mut self, index: usize, window: &mut Window, cx: &mut gpui::Context<Self>) {
         if index >= self.documents.len() {
             return;
         }
@@ -558,11 +553,7 @@ impl Render for ArtemisApp {
                             .rounded_sm()
                             .cursor_pointer()
                             .text_color(rgb(0xffaeb5bf))
-                            .hover(|style| {
-                                style
-                                    .bg(rgb(0xff454c57))
-                                    .text_color(rgb(0xfff0f2f5))
-                            })
+                            .hover(|style| style.bg(rgb(0xff454c57)).text_color(rgb(0xfff0f2f5)))
                             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                                 cx.stop_propagation();
                                 this.close_document(index, window, cx);
