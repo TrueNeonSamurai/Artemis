@@ -405,8 +405,8 @@ impl ArtemisApp {
             if matches!(event, InputEvent::Change) {
                 if let Some(document) = this.documents.get_mut(index) {
                     document
-                            .document
-                            .set_source(state.read(cx).value().to_string());
+                        .document
+                        .set_source(state.read(cx).value().to_string());
                 }
                 this.persist_session();
                 cx.notify();
