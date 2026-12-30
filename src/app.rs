@@ -150,11 +150,22 @@ impl ArtemisApp {
         };
 
         match crate::document::Document::open(&path) {
-            Ok(document) => {
+            Ok(_) => {
                 if !self.confirm_active_document_before_open(cx) {
                     return;
                 }
 
+                // Reload after the save decision: Save may have written to
+                // the same path that was selected for opening.
+                let document = match crate::document::Document::open(&path) {
+                    Ok(document) => document,
+                    Err(error) => {
+                        self.file_message = format!("Open failed after saving: {error}");
+                        self.persist_session();
+                        cx.notify();
+                        return;
+                    }
+                };
                 let source = document.source().to_string();
                 let title = file_title(&path);
                 let index = self.active_document;
@@ -188,11 +199,22 @@ impl ArtemisApp {
         };
 
         match crate::document::Document::open(&path) {
-            Ok(document) => {
+            Ok(_) => {
                 if !self.confirm_active_document_before_open(cx) {
                     return;
                 }
 
+                // Reload after the save decision so reopening the current
+                // file cannot replace freshly saved content with stale bytes.
+                let document = match crate::document::Document::open(&path) {
+                    Ok(document) => document,
+                    Err(error) => {
+                        self.file_message = format!("Could not reopen recent file: {error}");
+                        self.persist_session();
+                        cx.notify();
+                        return;
+                    }
+                };
                 let source = document.source().to_string();
                 let title = file_title(&path);
                 let active = self.active_document;
