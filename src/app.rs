@@ -557,6 +557,10 @@ impl Render for ArtemisApp {
                     this.sidebar_collapsed = !this.sidebar_collapsed;
                     cx.notify();
                 }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    let state = this.documents[this.active_document].state.clone();
+                    state.update(cx, |state, cx| state.open_search(false, cx));
+                }),
                 cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.open_document(window, cx);
                 }),
