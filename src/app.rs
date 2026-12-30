@@ -2,7 +2,7 @@ use gpui::{
     App, ClickEvent, IntoElement, KeyBinding, Render, Subscription, Window, div, prelude::*, px,
     rgb,
 };
-use gpui_kit::component::input::EditorState;
+use gpui_kit::component::input::{EditorState, InputEvent};
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
 use std::path::{Path, PathBuf};
 
@@ -71,14 +71,14 @@ impl ArtemisApp {
                 document,
             });
 
-            let subscription = cx.observe(&state, move |this, state, cx| {
-                if let Some(document) = this.documents.get_mut(index) {
-                    document
-                        .document
-                        .set_source(state.read(cx).value().to_string());
+            let subscription = cx.subscribe(&state, move |this, state, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    if let Some(document) = this.documents.get_mut(index) {
+                        document.document.set_source(state.read(cx).value().to_string());
+                    }
+                    this.persist_session();
+                    cx.notify();
                 }
-                this.persist_session();
-                cx.notify();
             });
             subscriptions.push(subscription);
         }
@@ -319,14 +319,14 @@ impl ArtemisApp {
         self._subscriptions.clear();
         for (index, document) in self.documents.iter().enumerate() {
             let state = document.state.clone();
-            let subscription = cx.observe(&state, move |this, state, cx| {
-                if let Some(document) = this.documents.get_mut(index) {
-                    document
-                        .document
-                        .set_source(state.read(cx).value().to_string());
+            let subscription = cx.subscribe(&state, move |this, state, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    if let Some(document) = this.documents.get_mut(index) {
+                        document.document.set_source(state.read(cx).value().to_string());
+                    }
+                    this.persist_session();
+                    cx.notify();
                 }
-                this.persist_session();
-                cx.notify();
             });
             self._subscriptions.push(subscription);
         }
@@ -397,14 +397,14 @@ impl ArtemisApp {
         let number = self.documents.len() + 1;
         let state = cx.new(|cx| EditorState::new(window, cx));
         let index = self.documents.len();
-        let subscription = cx.observe(&state, move |this, state, cx| {
-            if let Some(document) = this.documents.get_mut(index) {
-                document
-                    .document
-                    .set_source(state.read(cx).value().to_string());
+        let subscription = cx.subscribe(&state, move |this, state, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Change) {
+                if let Some(document) = this.documents.get_mut(index) {
+                    document.document.set_source(state.read(cx).value().to_string());
+                }
+                this.persist_session();
+                cx.notify();
             }
-            this.persist_session();
-            cx.notify();
         });
         self.documents.push(OpenDocument {
             title: format!("Untitled {number}.md"),
