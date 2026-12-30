@@ -1,6 +1,6 @@
 use gpui::{Entity, IntoElement, div, prelude::*, px, rgb};
 use gpui_kit::component::{
-    input::{Textarea, TextareaState},
+    input::{Editor, EditorState},
     text::TextView,
 };
 
@@ -8,7 +8,7 @@ pub struct Editor;
 
 impl Editor {
     pub fn render_panel(
-        document: &Entity<TextareaState>,
+        document: &Entity<EditorState>,
         preview_html: String,
     ) -> impl IntoElement {
         div()
@@ -39,7 +39,7 @@ impl Editor {
                             .flex_1()
                             .min_h(px(0.))
                             .text_color(rgb(0xff343630))
-                            .child(Textarea::new(document).h_full().w_full()),
+                            .child(Editor::new(document).h_full().w_full()),
                     ),
             )
             .child(div().w(px(1.)).h_full().bg(rgb(0xffd8d6cf)))
