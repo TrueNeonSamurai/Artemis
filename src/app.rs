@@ -292,6 +292,19 @@ impl ArtemisApp {
 
     fn close_active_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
         let index = self.active_document;
+        self.close_document(index, window, cx);
+    }
+
+    fn close_document(
+        &mut self,
+        index: usize,
+        window: &mut Window,
+        cx: &mut gpui::Context<Self>,
+    ) {
+        if index >= self.documents.len() {
+            return;
+        }
+
         if self.documents[index].document.is_dirty() {
             let result = MessageDialog::new()
                 .set_title("Unsaved changes")
@@ -344,6 +357,7 @@ impl ArtemisApp {
             }
         }
 
+        let previously_active = self.active_document;
         self.documents.remove(index);
 
         if self.documents.is_empty() {
@@ -353,16 +367,19 @@ impl ArtemisApp {
                 state,
                 document: crate::document::Document::default(),
             });
+            self.active_document = 0;
+        } else if index < previously_active {
+            self.active_document = previously_active - 1;
+        } else if index == previously_active {
+            self.active_document = previously_active.min(self.documents.len() - 1);
         }
 
-        self.active_document = self.active_document.min(self.documents.len() - 1);
-
         self._subscriptions.clear();
-        for (index, document) in self.documents.iter().enumerate() {
+        for (document_index, document) in self.documents.iter().enumerate() {
             let state = document.state.clone();
             let subscription = cx.subscribe(&state, move |this, state, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
-                    if let Some(document) = this.documents.get_mut(index) {
+                    if let Some(document) = this.documents.get_mut(document_index) {
                         document
                             .document
                             .set_source(state.read(cx).value().to_string());
@@ -491,12 +508,13 @@ impl Render for ArtemisApp {
                 div()
                     .id(format!("document-tab-{index}"))
                     .h(px(34.))
-                    .min_w(px(112.))
-                    .max_w(px(190.))
-                    .px(px(12.))
+                    .min_w(px(132.))
+                    .max_w(px(210.))
+                    .px(px(10.))
                     .flex()
                     .items_center()
-                    .justify_center()
+                    .justify_between()
+                    .gap(px(8.))
                     .rounded_t_md()
                     .cursor_pointer()
                     .text_sm()
@@ -520,7 +538,8 @@ impl Render for ArtemisApp {
                     }))
                     .child(
                         div()
-                            .max_w(px(164.))
+                            .flex_1()
+                            .min_w(px(0.))
                             .overflow_hidden()
                             .text_ellipsis()
                             .child(if document.document.is_dirty() {
@@ -529,23 +548,28 @@ impl Render for ArtemisApp {
                                 document.title.clone()
                             }),
                     )
+                    .child(
+                        div()
+                            .id(format!("close-document-tab-{index}"))
+                            .size(px(22.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded_sm()
+                            .cursor_pointer()
+                            .text_color(rgb(0xffaeb5bf))
+                            .hover(|style| {
+                                style
+                                    .bg(rgb(0xff454c57))
+                                    .text_color(rgb(0xfff0f2f5))
+                            })
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                cx.stop_propagation();
+                                this.close_document(index, window, cx);
+                            }))
+                            .child("×"),
+                    )
             }))
-            .child(
-                div()
-                    .id("close-document-tab")
-                    .size(px(30.))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded_md()
-                    .cursor_pointer()
-                    .text_color(rgb(0xffc4cad2))
-                    .text_lg()
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.close_active_document(window, cx);
-                    }))
-                    .child("×"),
-            )
             .child(
                 div()
                     .id("new-document-tab")
