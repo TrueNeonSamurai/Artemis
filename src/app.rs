@@ -114,23 +114,37 @@ impl ArtemisApp {
         let _ = crate::session::save(&snapshot);
     }
 
-    fn open_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
-        if self.documents[self.active_document].document.is_dirty() {
-            let result = MessageDialog::new()
-                .set_title("Unsaved changes")
-                .set_description(
-                    "This document has unsaved changes. Discard them and open another file?",
-                )
-                .set_buttons(MessageButtons::YesNo)
-                .show();
-
-            if result != MessageDialogResult::Yes {
-                self.file_message = "Open cancelled; unsaved changes kept".to_string();
-                cx.notify();
-                return;
-            }
+    fn confirm_active_document_before_open(
+        &mut self,
+        cx: &mut gpui::Context<Self>,
+    ) -> bool {
+        if !self.documents[self.active_document].document.is_dirty() {
+            return true;
         }
 
+        let result = MessageDialog::new()
+            .set_title("Unsaved changes")
+            .set_description("Save changes before opening another file?")
+            .set_buttons(MessageButtons::YesNoCancel)
+            .show();
+
+        match result {
+            MessageDialogResult::Yes => self.save_active_document(cx),
+            MessageDialogResult::No => true,
+            MessageDialogResult::Cancel => {
+                self.file_message = "Open cancelled; changes kept".to_string();
+                cx.notify();
+                false
+            }
+            _ => {
+                self.file_message = "Open cancelled; changes kept".to_string();
+                cx.notify();
+                false
+            }
+        }
+    }
+
+    fn open_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
         let Some(path) = FileDialog::new()
             .add_filter("Markdown", &["md", "markdown", "mdown"])
             .pick_file()
@@ -140,6 +154,10 @@ impl ArtemisApp {
 
         match crate::document::Document::open(&path) {
             Ok(document) => {
+                if !self.confirm_active_document_before_open(cx) {
+                    return;
+                }
+
                 let source = document.source().to_string();
                 let title = file_title(&path);
                 let index = self.active_document;
@@ -172,24 +190,12 @@ impl ArtemisApp {
             return;
         };
 
-        if self.documents[self.active_document].document.is_dirty() {
-            let result = MessageDialog::new()
-                .set_title("Unsaved changes")
-                .set_description(
-                    "This document has unsaved changes. Discard them and open another file?",
-                )
-                .set_buttons(MessageButtons::YesNo)
-                .show();
-
-            if result != MessageDialogResult::Yes {
-                self.file_message = "Open cancelled; unsaved changes kept".to_string();
-                cx.notify();
-                return;
-            }
-        }
-
         match crate::document::Document::open(&path) {
             Ok(document) => {
+                if !self.confirm_active_document_before_open(cx) {
+                    return;
+                }
+
                 let source = document.source().to_string();
                 let title = file_title(&path);
                 let active = self.active_document;
@@ -203,52 +209,68 @@ impl ArtemisApp {
                 self.file_message = format!("Opened {title}");
                 self.persist_session();
             }
-            Err(error) => self.file_message = format!("Could not open recent file: {error}"),
-        }
-        cx.notify();
-    }
-
-    fn save_active_document(&mut self, cx: &mut gpui::Context<Self>) {
-        let index = self.active_document;
-        if self.documents[index].document.path().is_none() {
-            self.save_active_document_as(cx);
-            return;
-        }
-
-        let title = self.documents[index].title.clone();
-        match self.documents[index].document.save() {
-            Ok(()) => self.file_message = format!("Saved {title}"),
-            Err(error) => self.file_message = format!("Save failed: {error}"),
+            Err(error) => {
+                self.file_message = format!("Could not open recent file: {error}");
+            }
         }
         self.persist_session();
         cx.notify();
     }
 
-    fn save_active_document_as(&mut self, cx: &mut gpui::Context<Self>) {
+    fn save_active_document(&mut self, cx: &mut gpui::Context<Self>) -> bool {
+        let index = self.active_document;
+        if self.documents[index].document.path().is_none() {
+            return self.save_active_document_as(cx);
+        }
+
+        let title = self.documents[index].title.clone();
+        let saved = match self.documents[index].document.save() {
+            Ok(()) => {
+                self.file_message = format!("Saved {title}");
+                true
+            }
+            Err(error) => {
+                self.file_message = format!("Save failed: {error}");
+                false
+            }
+        };
+        self.persist_session();
+        cx.notify();
+        saved
+    }
+
+    fn save_active_document_as(&mut self, cx: &mut gpui::Context<Self>) -> bool {
         let suggested_name = self.documents[self.active_document].title.clone();
         let Some(path) = FileDialog::new()
             .add_filter("Markdown", &["md", "markdown", "mdown"])
             .set_file_name(&suggested_name)
             .save_file()
         else {
-            return;
+            self.file_message = "Save cancelled; changes kept".to_string();
+            cx.notify();
+            return false;
         };
 
-        let document = &mut self.documents[self.active_document].document;
-        match document.save_to(&path) {
+        let save_result = self.documents[self.active_document]
+            .document
+            .save_to(&path);
+        let saved = match save_result {
             Ok(()) => {
                 let title = file_title(&path);
                 self.documents[self.active_document].title = title.clone();
                 self.file_message = format!("Saved {title}");
                 crate::recent::record(&path);
                 self.recent_files = crate::recent::load();
+                true
             }
             Err(error) => {
                 self.file_message = format!("Save failed: {error}");
+                false
             }
-        }
+        };
         self.persist_session();
         cx.notify();
+        saved
     }
 
     fn close_active_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
