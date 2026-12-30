@@ -2,7 +2,7 @@ use gpui::{
     App, ClickEvent, IntoElement, KeyBinding, Render, Subscription, Window, div, prelude::*, px,
     rgb,
 };
-use gpui_kit::component::input::TextareaState;
+use gpui_kit::component::input::EditorState;
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
 use std::path::{Path, PathBuf};
 
@@ -25,7 +25,7 @@ use crate::ui::{editor::Editor, status_bar::StatusBar, toolbar::Toolbar};
 
 struct OpenDocument {
     title: String,
-    state: gpui::Entity<TextareaState>,
+    state: gpui::Entity<EditorState>,
     document: crate::document::Document,
 }
 
@@ -63,7 +63,7 @@ impl ArtemisApp {
 
         for (index, saved) in saved_documents.into_iter().enumerate() {
             let source = saved.source.clone();
-            let state = cx.new(|cx| TextareaState::new(window, cx).default_value(&source));
+            let state = cx.new(|cx| EditorState::new(window, cx).default_value(&source));
             let document = crate::document::Document::restore(source, saved.path, saved.dirty);
             documents.push(OpenDocument {
                 title: saved.title,
@@ -306,7 +306,7 @@ impl ArtemisApp {
         self.documents.remove(index);
 
         if self.documents.is_empty() {
-            let state = cx.new(|cx| TextareaState::new(window, cx));
+            let state = cx.new(|cx| EditorState::new(window, cx));
             self.documents.push(OpenDocument {
                 title: "Untitled.md".to_string(),
                 state,
@@ -395,7 +395,7 @@ impl ArtemisApp {
 
     fn add_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
         let number = self.documents.len() + 1;
-        let state = cx.new(|cx| TextareaState::new(window, cx));
+        let state = cx.new(|cx| EditorState::new(window, cx));
         let index = self.documents.len();
         let subscription = cx.observe(&state, move |this, state, cx| {
             if let Some(document) = this.documents.get_mut(index) {
