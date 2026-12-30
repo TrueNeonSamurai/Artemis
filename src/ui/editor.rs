@@ -7,10 +7,7 @@ use gpui_kit::component::{
 pub struct Editor;
 
 impl Editor {
-    pub fn render_panel(
-        document: &Entity<EditorState>,
-        preview_html: String,
-    ) -> impl IntoElement {
+    pub fn render_panel(document: &Entity<EditorState>, preview_html: String) -> impl IntoElement {
         div()
             .flex_1()
             .min_w(px(0.))
