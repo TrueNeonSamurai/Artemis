@@ -8,7 +8,7 @@ repository = "https://github.com/TrueNeonSamurai/Artemis"
 
 [dependencies]
 comrak = { version = "0.55", features = ["syntect"] }
-gpui-kit = "1.2"
+gpui-kit = { version = "1.2", features = ["syntect"] }
 rfd = "0.15.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
