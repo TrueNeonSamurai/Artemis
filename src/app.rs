@@ -114,10 +114,7 @@ impl ArtemisApp {
         let _ = crate::session::save(&snapshot);
     }
 
-    fn confirm_active_document_before_open(
-        &mut self,
-        cx: &mut gpui::Context<Self>,
-    ) -> bool {
+    fn confirm_active_document_before_open(&mut self, cx: &mut gpui::Context<Self>) -> bool {
         if !self.documents[self.active_document].document.is_dirty() {
             return true;
         }
@@ -251,9 +248,7 @@ impl ArtemisApp {
             return false;
         };
 
-        let save_result = self.documents[self.active_document]
-            .document
-            .save_to(&path);
+        let save_result = self.documents[self.active_document].document.save_to(&path);
         let saved = match save_result {
             Ok(()) => {
                 let title = file_title(&path);
