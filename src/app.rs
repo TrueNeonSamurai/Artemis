@@ -74,7 +74,9 @@ impl ArtemisApp {
             let subscription = cx.subscribe(&state, move |this, state, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
                     if let Some(document) = this.documents.get_mut(index) {
-                        document.document.set_source(state.read(cx).value().to_string());
+                        document
+                            .document
+                            .set_source(state.read(cx).value().to_string());
                     }
                     this.persist_session();
                     cx.notify();
@@ -322,7 +324,9 @@ impl ArtemisApp {
             let subscription = cx.subscribe(&state, move |this, state, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
                     if let Some(document) = this.documents.get_mut(index) {
-                        document.document.set_source(state.read(cx).value().to_string());
+                        document
+                            .document
+                            .set_source(state.read(cx).value().to_string());
                     }
                     this.persist_session();
                     cx.notify();
@@ -400,7 +404,9 @@ impl ArtemisApp {
         let subscription = cx.subscribe(&state, move |this, state, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 if let Some(document) = this.documents.get_mut(index) {
-                    document.document.set_source(state.read(cx).value().to_string());
+                    document
+                            .document
+                            .set_source(state.read(cx).value().to_string());
                 }
                 this.persist_session();
                 cx.notify();
