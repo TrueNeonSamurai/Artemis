@@ -63,9 +63,11 @@ impl ArtemisApp {
 
         for (index, saved) in saved_documents.into_iter().enumerate() {
             let source = saved.source.clone();
-            let state = cx.new(|cx| EditorState::new(window, cx)
-                .language("markdown")
-                .default_value(&source));
+            let state = cx.new(|cx| {
+                EditorState::new(window, cx)
+                    .language("markdown")
+                    .default_value(&source)
+            });
             let document = crate::document::Document::restore(source, saved.path, saved.dirty);
             documents.push(OpenDocument {
                 title: saved.title,
