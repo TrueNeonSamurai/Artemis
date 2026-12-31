@@ -17,6 +17,11 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v6
 
+      - name: Configure Visual Studio x64 build environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
 
@@ -41,9 +46,19 @@ jobs:
           if ($hostLine -ne 'host: x86_64-pc-windows-msvc') {
             throw "Expected the x86_64-pc-windows-msvc toolchain, got: $hostLine"
           }
-          where.exe link.exe
-          where.exe rc.exe
-          where.exe dumpbin.exe
+          $requiredTools = @('cl.exe', 'link.exe', 'rc.exe', 'dumpbin.exe')
+          foreach ($tool in $requiredTools) {
+            $command = Get-Command $tool -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $command) {
+              throw "Microsoft build tool is not available after activating Visual Studio: $tool"
+            }
+            Write-Host "$tool => $($command.Source)"
+          }
+
+          $linkPath = (Get-Command link.exe).Source
+          if ($linkPath -notlike '*Microsoft Visual Studio*') {
+            throw "Expected the Microsoft linker, but PATH resolved link.exe to: $linkPath"
+          }
 
       - name: Generate dependency lockfile
         run: cargo generate-lockfile
@@ -74,8 +89,12 @@ jobs:
 
           $bytes = [System.IO.File]::ReadAllBytes($executable)
           $peOffset = [System.BitConverter]::ToInt32($bytes, 0x3c)
-          if ($peOffset -le 0 -or $peOffset + 90 -gt $bytes.Length) {
+          if ($peOffset -le 0 -or $peOffset + 94 -gt $bytes.Length) {
             throw 'The release executable has an invalid PE header.'
+          }
+          $signature = [System.BitConverter]::ToUInt32($bytes, $peOffset)
+          if ($signature -ne 0x00004550) {
+            throw 'The release executable has an invalid PE signature.'
           }
           $subsystem = [System.BitConverter]::ToUInt16($bytes, $peOffset + 4 + 20 + 68)
           if ($subsystem -ne 2) {
