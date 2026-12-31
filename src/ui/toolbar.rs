@@ -8,6 +8,7 @@ pub struct Toolbar;
 impl Toolbar {
     pub fn render_bar(
         sidebar_collapsed: bool,
+        preview_visible: bool,
         active_title: String,
         toggle: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
         find: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -16,6 +17,7 @@ impl Toolbar {
         save_all: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
         save_as: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
         export_html: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        toggle_preview: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     ) -> impl IntoElement {
         div()
             .h(px(46.))
@@ -115,6 +117,19 @@ impl Toolbar {
                     .hover(|style| style.bg(rgb(0xff343a43)))
                     .on_click(save_as)
                     .child("Save As"),
+            )
+            .child(
+                div()
+                    .id("toggle-live-preview")
+                    .px(px(10.))
+                    .py(px(6.))
+                    .rounded_md()
+                    .cursor_pointer()
+                    .text_color(rgb(0xffd9dde3))
+                    .text_sm()
+                    .hover(|style| style.bg(rgb(0xff343a43)))
+                    .on_click(toggle_preview)
+                    .child(if preview_visible { "Hide Preview" } else { "Show Preview" }),
             )
             .child(
                 div()

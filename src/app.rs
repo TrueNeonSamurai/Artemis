@@ -31,6 +31,7 @@ struct OpenDocument {
 
 pub struct ArtemisApp {
     sidebar_collapsed: bool,
+    preview_visible: bool,
     documents: Vec<OpenDocument>,
     active_document: usize,
     file_message: String,
@@ -91,6 +92,7 @@ impl ArtemisApp {
 
         Self {
             sidebar_collapsed: false,
+            preview_visible: true,
             documents,
             active_document,
             recent_files: crate::recent::load(),
@@ -707,6 +709,7 @@ tr:nth-child(even) td {{ background: #fafbf9; }}
 impl Render for ArtemisApp {
     fn render(&mut self, _window: &mut Window, cx: &mut gpui::Context<Self>) -> impl IntoElement {
         let collapsed = self.sidebar_collapsed;
+        let preview_visible = self.preview_visible;
         let active_document = self.active_document;
 
         let tabs = div()
@@ -851,6 +854,10 @@ impl Render for ArtemisApp {
                 cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.export_active_document_html(cx);
                 }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.preview_visible = !this.preview_visible;
+                    cx.notify();
+                }),
             ))
             .child(tabs)
             .child(
@@ -909,7 +916,7 @@ impl Render for ArtemisApp {
                                 }),
                         )
                     })
-                    .child(Editor::render_panel(active_state, preview_html)),
+                    .child(Editor::render_panel(active_state, preview_html, preview_visible)),
             )
             .child(StatusBar::render_bar(
                 active_document.document.line_count(),
