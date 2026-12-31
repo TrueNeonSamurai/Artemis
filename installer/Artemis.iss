@@ -6,7 +6,7 @@
 #define AppExeName "artemis.exe"
 
 [Setup]
-AppId={{C9B9E6F3-2D82-4D3C-9C3F-8C34D0AC19B2}}
+AppId={{C9B9E6F3-2D82-4D3C-9C3F-8C34D0AC19B2}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=NeonSamurai
