@@ -1,4 +1,4 @@
-name: Windows Portable Build
+name: Windows Installer Build
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-windows:
-    name: Build Windows x64 portable ZIP
+    name: Build Artemis Windows x64 installer
     runs-on: windows-latest
     steps:
       - name: Check out source
@@ -23,7 +23,16 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          key: windows-release
+          key: windows-installer
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $compiler -PathType Leaf)) {
+            throw "Inno Setup compiler was not found at $compiler"
+          }
 
       - name: Verify native Windows toolchain
         shell: pwsh
@@ -33,6 +42,8 @@ jobs:
             throw "Expected the x86_64-pc-windows-msvc toolchain, got: $hostLine"
           }
           where.exe link.exe
+          where.exe rc.exe
+          where.exe dumpbin.exe
 
       - name: Generate dependency lockfile
         run: cargo generate-lockfile
@@ -52,100 +63,80 @@ jobs:
       - name: Build release executable
         run: cargo build --release --locked --target x86_64-pc-windows-msvc
 
-      - name: Stage portable package and checksum
+      - name: Verify GUI executable and runtime linkage
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $versionLine = Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
-          $version = $versionLine.Matches[0].Groups[1].Value
-          $stage = Join-Path $PWD 'dist/Artemis'
-          $docs = Join-Path $stage 'docs'
-          New-Item -ItemType Directory -Force -Path $docs | Out-Null
-
           $executable = 'target/x86_64-pc-windows-msvc/release/artemis.exe'
           if (-not (Test-Path $executable -PathType Leaf)) {
             throw "Release executable was not produced: $executable"
           }
 
-          Copy-Item $executable (Join-Path $stage 'artemis.exe')
-          Copy-Item 'README.md' (Join-Path $stage 'README.md')
-          Copy-Item 'LICENSE' (Join-Path $stage 'LICENSE')
-          Copy-Item 'THIRD-PARTY-LICENSES.md' (Join-Path $stage 'THIRD-PARTY-LICENSES.md')
-          Copy-Item 'docs/MARKDOWN_V3.md' (Join-Path $docs 'MARKDOWN_V3.md')
+          $bytes = [System.IO.File]::ReadAllBytes($executable)
+          $peOffset = [System.BitConverter]::ToInt32($bytes, 0x3c)
+          if ($peOffset -le 0 -or $peOffset + 90 -gt $bytes.Length) {
+            throw 'The release executable has an invalid PE header.'
+          }
+          $subsystem = [System.BitConverter]::ToUInt16($bytes, $peOffset + 4 + 20 + 68)
+          if ($subsystem -ne 2) {
+            throw "Expected a Windows GUI executable (subsystem 2), got subsystem $subsystem."
+          }
 
-          $buildInfo = @(
-            "Application: Artemis",
-            "Version: $version",
-            'Platform: Windows x64 (MSVC)',
-            "Commit: $env:GITHUB_SHA",
-            "Workflow run: $env:GITHUB_RUN_ID"
-          ) -join "`r`n"
+          $dependencies = dumpbin.exe /dependents $executable | Out-String
+          if ($dependencies -match '(?i)(VCRUNTIME140|MSVCP140).*\.dll') {
+            throw 'The executable still depends on the Visual C++ runtime DLL. Review the static CRT configuration before packaging.'
+          }
+
+      - name: Compile Artemis installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $versionLine = Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+          if (-not $versionLine) { throw 'Could not read package version from Cargo.toml' }
+          $version = $versionLine.Matches[0].Groups[1].Value
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          & $compiler "/DAppVersion=$version" 'installer/Artemis.iss'
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup failed with exit code $LASTEXITCODE"
+          }
+
+          $installer = 'dist/Artemis-Setup.exe'
+          if (-not (Test-Path $installer -PathType Leaf)) {
+            throw "Installer was not produced: $installer"
+          }
+          if ((Get-Item $installer).Length -lt 1000000) {
+            throw 'The installer is unexpectedly small; refusing to publish it.'
+          }
+
+          $hash = (Get-FileHash -Path $installer -Algorithm SHA256).Hash.ToLowerInvariant()
           [System.IO.File]::WriteAllText(
-            (Join-Path $stage 'BUILD-INFO.txt'),
-            "$buildInfo`r`n",
+            "$installer.sha256",
+            "$hash  Artemis-Setup.exe`r`n",
             [System.Text.UTF8Encoding]::new($false)
           )
 
-          $archive = 'dist/Artemis-windows-x64-portable.zip'
-          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive -Force
-
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $zip = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $PWD $archive))
-          try {
-            $entries = @($zip.Entries | ForEach-Object { $_.FullName })
-            $required = @(
-              'artemis.exe',
-              'README.md',
-              'LICENSE',
-              'THIRD-PARTY-LICENSES.md',
-              'BUILD-INFO.txt',
-              'docs/MARKDOWN_V3.md'
-            )
-            foreach ($entry in $required) {
-              if ($entry -notin $entries) { throw "Portable ZIP is missing $entry" }
-            }
-          }
-          finally {
-            $zip.Dispose()
-          }
-
-          $hash = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          [System.IO.File]::WriteAllText(
-            "$archive.sha256",
-            "$hash  Artemis-windows-x64-portable.zip`r`n",
-            [System.Text.UTF8Encoding]::new($false)
-          )
-
-      - name: Upload portable ZIP and checksum
+      - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: Artemis-windows-x64-portable
+          name: Artemis-Windows-Installer
           path: |
-            dist/Artemis-windows-x64-portable.zip
-            dist/Artemis-windows-x64-portable.zip.sha256
+            dist/Artemis-Setup.exe
+            dist/Artemis-Setup.exe.sha256
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload generated Cargo.lock for repository bootstrap
-        uses: actions/upload-artifact@v4
-        with:
-          name: Artemis-cargo-lockfile
-          path: Cargo.lock
-          if-no-files-found: error
-          retention-days: 7
-
   publish-release:
-    name: Publish tagged GitHub Release
+    name: Publish tagged Artemis installer
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build-windows
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Download portable package
+      - name: Download installer artifact
         uses: actions/download-artifact@v5
         with:
-          name: Artemis-windows-x64-portable
+          name: Artemis-Windows-Installer
           path: dist
 
       - name: Create or update GitHub Release
@@ -153,14 +144,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="$GITHUB_REF_NAME"
-          zip="dist/Artemis-windows-x64-portable.zip"
-          checksum="$zip.sha256"
-          test -s "$zip"
+          installer="dist/Artemis-Setup.exe"
+          checksum="$installer.sha256"
+          test -s "$installer"
           test -s "$checksum"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$tag" "$zip" "$checksum" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$tag" "$installer" "$checksum" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$tag" "$zip" "$checksum" \
+            gh release create "$tag" "$installer" "$checksum" \
               --repo "$GITHUB_REPOSITORY" \
               --title "Artemis $tag" \
               --generate-notes \
