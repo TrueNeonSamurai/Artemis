@@ -8,7 +8,14 @@ use std::path::{Path, PathBuf};
 
 gpui::actions!(
     artemis_actions,
-    [NewFile, OpenFile, SaveFile, SaveFileAs, CloseTab, TogglePreview]
+    [
+        NewFile,
+        OpenFile,
+        SaveFile,
+        SaveFileAs,
+        CloseTab,
+        TogglePreview
+    ]
 );
 
 pub fn bind_keys(cx: &mut App) {
