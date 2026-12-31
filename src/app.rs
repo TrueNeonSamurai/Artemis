@@ -719,6 +719,41 @@ tr:nth-child(even) td {{ background: #fafbf9; }}
     )
 }
 
+
+#[cfg(test)]
+mod export_tests {
+    use super::{build_export_html, escape_html_text};
+
+    #[test]
+    fn html_title_escapes_all_special_characters() {
+        assert_eq!(
+            escape_html_text("& < > \" '"),
+            "&amp; &lt; &gt; &quot; &#39;"
+        );
+    }
+
+    #[test]
+    fn export_html_wraps_rendered_markdown_in_a_complete_document() {
+        let html = build_export_html("Notes & <Draft>", "<h1>Hello</h1>");
+
+        assert!(html.starts_with("<!doctype html>"));
+        assert!(html.contains("<meta charset=\"utf-8\">"));
+        assert!(html.contains("<meta name=\"viewport\""));
+        assert!(html.contains("<title>Notes &amp; &lt;Draft&gt;</title>"));
+        assert!(html.contains("<main>\n<h1>Hello</h1>\n</main>"));
+        assert!(html.ends_with("</html>\n"));
+    }
+
+    #[test]
+    fn export_html_includes_responsive_document_styles() {
+        let html = build_export_html("Notes", "<p>Body</p>");
+
+        assert!(html.contains("max-width: 900px"));
+        assert!(html.contains("@media (max-width: 640px)"));
+        assert!(html.contains("<p>Body</p>"));
+    }
+}
+
 impl Render for ArtemisApp {
     fn render(&mut self, _window: &mut Window, cx: &mut gpui::Context<Self>) -> impl IntoElement {
         let collapsed = self.sidebar_collapsed;
