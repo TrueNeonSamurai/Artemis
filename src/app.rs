@@ -429,8 +429,8 @@ impl ArtemisApp {
                 return false;
             };
 
-            let selected_range = selection.start + wrapped.selection.start
-                ..selection.start + wrapped.selection.end;
+            let selected_range =
+                selection.start + wrapped.selection.start..selection.start + wrapped.selection.end;
             state.replace(wrapped.replacement, window, cx);
             state.set_selected_range(selected_range, cx);
             true
@@ -916,31 +916,29 @@ impl Render for ArtemisApp {
                 },
             ))
             .child(tabs)
-            .child(Toolbar::render_markdown_format_bar(
-                MarkdownFormatActions {
-                    bold: cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.wrap_active_selection("**", "**", window, cx);
-                    }),
-                    italic: cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.wrap_active_selection("*", "*", window, cx);
-                    }),
-                    underline: cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.wrap_active_selection("__", "__", window, cx);
-                    }),
-                    strikethrough: cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.wrap_active_selection("~~", "~~", window, cx);
-                    }),
-                    inline_code: cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.wrap_active_selection("`", "`", window, cx);
-                    }),
-                    link: cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.wrap_active_selection("[", "](url)", window, cx);
-                    }),
-                    spoiler: cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.wrap_active_selection("||", "||", window, cx);
-                    }),
-                },
-            ))
+            .child(Toolbar::render_markdown_format_bar(MarkdownFormatActions {
+                bold: cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.wrap_active_selection("**", "**", window, cx);
+                }),
+                italic: cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.wrap_active_selection("*", "*", window, cx);
+                }),
+                underline: cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.wrap_active_selection("__", "__", window, cx);
+                }),
+                strikethrough: cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.wrap_active_selection("~~", "~~", window, cx);
+                }),
+                inline_code: cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.wrap_active_selection("`", "`", window, cx);
+                }),
+                link: cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.wrap_active_selection("[", "](url)", window, cx);
+                }),
+                spoiler: cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.wrap_active_selection("||", "||", window, cx);
+                }),
+            }))
             .child(
                 div()
                     .flex_1()
