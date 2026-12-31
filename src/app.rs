@@ -80,7 +80,7 @@ impl ArtemisApp {
                 EditorState::new(window, cx)
                     .language("markdown")
                     .line_number(true)
-                .folding(true)
+                    .folding(true)
                     .default_value(&source)
             });
             let document = crate::document::Document::restore(source, saved.path, saved.dirty);
