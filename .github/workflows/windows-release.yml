@@ -175,6 +175,71 @@ jobs:
             [System.Text.UTF8Encoding]::new($false)
           )
 
+      - name: Smoke test installed Artemis application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = (Resolve-Path 'dist/Artemis-Setup.exe').Path
+          $installDir = Join-Path $env:RUNNER_TEMP 'Artemis-Smoke-Install'
+          $logPath = Join-Path $env:LOCALAPPDATA 'Artemis\logs\startup.log'
+
+          Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item $logPath -Force -ErrorAction SilentlyContinue
+
+          $setup = Start-Process -FilePath $installer -ArgumentList @(
+            '/VERYSILENT',
+            '/SUPPRESSMSGBOXES',
+            '/NORESTART',
+            '/SP-',
+            "/DIR=$installDir"
+          ) -Wait -PassThru
+
+          if ($setup.ExitCode -ne 0) {
+            throw "Artemis installer exited with code $($setup.ExitCode)."
+          }
+
+          $installedExe = Join-Path $installDir 'artemis.exe'
+          $uninstaller = Join-Path $installDir 'unins000.exe'
+          if (-not (Test-Path $installedExe -PathType Leaf)) {
+            throw "Installed Artemis executable was not found at $installedExe."
+          }
+          if (-not (Test-Path $uninstaller -PathType Leaf)) {
+            throw "Artemis uninstaller was not created at $uninstaller."
+          }
+
+          $process = Start-Process -FilePath $installedExe -WorkingDirectory $installDir -PassThru
+          $deadline = [DateTime]::UtcNow.AddSeconds(20)
+          $logText = ''
+
+          while ([DateTime]::UtcNow -lt $deadline) {
+            Start-Sleep -Seconds 1
+            $process.Refresh()
+
+            if (Test-Path $logPath) {
+              $logText = Get-Content -Path $logPath -Raw
+              if ($logText -match 'Main window opened successfully\.') {
+                break
+              }
+            }
+
+            if ($process.HasExited) {
+              break
+            }
+          }
+
+          $process.Refresh()
+          if ($logText -notmatch 'Main window opened successfully\.') {
+            if (-not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            }
+            throw "Installed Artemis failed to open. Process exited: $($process.HasExited). Exit code: $($process.ExitCode). Startup log: $logText"
+          }
+
+          Write-Host 'Installed Artemis opened its main window and the uninstaller is present.'
+          if (-not $process.HasExited) {
+            Stop-Process -Id $process.Id -Force
+          }
+
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
