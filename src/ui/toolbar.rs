@@ -14,15 +14,8 @@ pub struct ToolbarActions<Toggle, Find, Open, Save, SaveAll, SaveAs, ExportHtml,
     pub toggle_preview: TogglePreview,
 }
 
-pub struct MarkdownFormatActions<
-    Bold,
-    Italic,
-    Underline,
-    Strikethrough,
-    InlineCode,
-    Link,
-    Spoiler,
-> {
+pub struct MarkdownFormatActions<Bold, Italic, Underline, Strikethrough, InlineCode, Link, Spoiler>
+{
     pub bold: Bold,
     pub italic: Italic,
     pub underline: Underline,
@@ -260,9 +253,21 @@ impl Toolbar {
             )
             .child(format_button("format-bold", "Bold", actions.bold))
             .child(format_button("format-italic", "Italic", actions.italic))
-            .child(format_button("format-underline", "Underline", actions.underline))
-            .child(format_button("format-strikethrough", "Strike", actions.strikethrough))
-            .child(format_button("format-inline-code", "Code", actions.inline_code))
+            .child(format_button(
+                "format-underline",
+                "Underline",
+                actions.underline,
+            ))
+            .child(format_button(
+                "format-strikethrough",
+                "Strike",
+                actions.strikethrough,
+            ))
+            .child(format_button(
+                "format-inline-code",
+                "Code",
+                actions.inline_code,
+            ))
             .child(format_button("format-link", "Link", actions.link))
             .child(format_button("format-spoiler", "Spoiler", actions.spoiler))
     }
