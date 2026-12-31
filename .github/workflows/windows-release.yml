@@ -72,7 +72,7 @@ jobs:
           $version = $versionLine.Matches[0].Groups[1].Value
           $expectedTag = "v$version"
           if ($env:GITHUB_REF_NAME -ne $expectedTag) {
-            throw "Tag $env:GITHUB_REF_NAME does not match Cargo.toml version $expectedTag"
+            throw "Tag $env:GITHUB_REF_NAME does not match Cargo.toml package version $expectedTag"
           }
 
       - name: Build release executable
@@ -104,6 +104,47 @@ jobs:
           $dependencies = dumpbin.exe /dependents $executable | Out-String
           if ($dependencies -match '(?i)(VCRUNTIME140|MSVCP140).*\.dll') {
             throw 'The executable still depends on the Visual C++ runtime DLL. Review the static CRT configuration before packaging.'
+          }
+
+      - name: Smoke test Windows GUI startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $executable = (Resolve-Path 'target/x86_64-pc-windows-msvc/release/artemis.exe').Path
+          $logPath = Join-Path $env:LOCALAPPDATA 'Artemis\logs\startup.log'
+          Remove-Item $logPath -Force -ErrorAction SilentlyContinue
+
+          $process = Start-Process -FilePath $executable -WorkingDirectory $PWD.Path -PassThru
+          $deadline = [DateTime]::UtcNow.AddSeconds(20)
+          $logText = ''
+
+          while ([DateTime]::UtcNow -lt $deadline) {
+            Start-Sleep -Seconds 1
+            $process.Refresh()
+
+            if (Test-Path $logPath) {
+              $logText = Get-Content -Path $logPath -Raw
+              if ($logText -match 'Main window opened successfully\.') {
+                break
+              }
+            }
+
+            if ($process.HasExited) {
+              break
+            }
+          }
+
+          $process.Refresh()
+          if ($logText -notmatch 'Main window opened successfully\.') {
+            if (-not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            }
+            throw "Artemis failed the Windows GUI startup smoke test. Process exited: $($process.HasExited). Exit code: $($process.ExitCode). Startup log: $logText"
+          }
+
+          Write-Host 'Artemis reached successful main-window creation.'
+          if (-not $process.HasExited) {
+            Stop-Process -Id $process.Id -Force
           }
 
       - name: Compile Artemis installer
