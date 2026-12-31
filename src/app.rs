@@ -830,6 +830,7 @@ impl Render for ArtemisApp {
             .bg(rgb(0xff17191d))
             .child(Toolbar::render_bar(
                 collapsed,
+                preview_visible,
                 active_title,
                 cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.sidebar_collapsed = !this.sidebar_collapsed;
