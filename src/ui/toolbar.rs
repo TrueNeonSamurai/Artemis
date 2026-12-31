@@ -14,6 +14,37 @@ pub struct ToolbarActions<Toggle, Find, Open, Save, SaveAll, SaveAs, ExportHtml,
     pub toggle_preview: TogglePreview,
 }
 
+pub struct MarkdownFormatActions<Bold, Italic, Underline, Strikethrough, InlineCode, Link, Spoiler> {
+    pub bold: Bold,
+    pub italic: Italic,
+    pub underline: Underline,
+    pub strikethrough: Strikethrough,
+    pub inline_code: InlineCode,
+    pub link: Link,
+    pub spoiler: Spoiler,
+}
+
+fn format_button<OnClick>(
+    id: &'static str,
+    label: &'static str,
+    on_click: OnClick,
+) -> impl IntoElement
+where
+    OnClick: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+{
+    div()
+        .id(id)
+        .px(px(10.))
+        .py(px(5.))
+        .rounded_md()
+        .cursor_pointer()
+        .text_color(rgb(0xffd9dde3))
+        .text_sm()
+        .hover(|style| style.bg(rgb(0xff343a43)))
+        .on_click(on_click)
+        .child(label)
+}
+
 pub struct Toolbar;
 
 impl Toolbar {
@@ -172,4 +203,52 @@ impl Toolbar {
                     .child("Export HTML"),
             )
     }
+
+    pub fn render_markdown_format_bar<
+        Bold,
+        Italic,
+        Underline,
+        Strikethrough,
+        InlineCode,
+        Link,
+        Spoiler,
+    >(
+        actions: MarkdownFormatActions<Bold, Italic, Underline, Strikethrough, InlineCode, Link, Spoiler>,
+    ) -> impl IntoElement
+    where
+        Bold: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        Italic: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        Underline: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        Strikethrough: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        InlineCode: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        Link: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        Spoiler: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    {
+        div()
+            .h(px(38.))
+            .w_full()
+            .px(px(14.))
+            .flex()
+            .items_center()
+            .gap(px(6.))
+            .bg(rgb(0xff252a31))
+            .border_b_1()
+            .border_color(rgb(0xff343a43))
+            .child(
+                div()
+                    .mr(px(6.))
+                    .text_xs()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(rgb(0xff929aa5))
+                    .child("FORMAT"),
+            )
+            .child(format_button("format-bold", "Bold", actions.bold))
+            .child(format_button("format-italic", "Italic", actions.italic))
+            .child(format_button("format-underline", "Underline", actions.underline))
+            .child(format_button("format-strikethrough", "Strike", actions.strikethrough))
+            .child(format_button("format-inline-code", "Code", actions.inline_code))
+            .child(format_button("format-link", "Link", actions.link))
+            .child(format_button("format-spoiler", "Spoiler", actions.spoiler))
+    }
+
 }

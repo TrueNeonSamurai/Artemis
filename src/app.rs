@@ -32,7 +32,7 @@ pub fn bind_keys(cx: &mut App) {
 use crate::ui::{
     editor::Editor,
     status_bar::StatusBar,
-    toolbar::{Toolbar, ToolbarActions},
+    toolbar::{MarkdownFormatActions, Toolbar, ToolbarActions},
 };
 
 struct OpenDocument {
@@ -409,6 +409,40 @@ impl ArtemisApp {
     fn toggle_preview(&mut self, cx: &mut gpui::Context<Self>) {
         self.preview_visible = !self.preview_visible;
         cx.notify();
+    }
+
+    fn wrap_active_selection(
+        &mut self,
+        prefix: &str,
+        suffix: &str,
+        window: &mut Window,
+        cx: &mut gpui::Context<Self>,
+    ) {
+        let index = self.active_document;
+        let state = self.documents[index].state.clone();
+        let did_format = state.update(cx, |state, cx| {
+            let source = state.value().to_string();
+            let selection = state.selected_range();
+            let Some(wrapped) =
+                crate::formatting::wrap_selection(&source, selection.clone(), prefix, suffix)
+            else {
+                return false;
+            };
+
+            let selected_range = selection.start + wrapped.selection.start
+                ..selection.start + wrapped.selection.end;
+            state.replace(wrapped.replacement, window, cx);
+            state.set_selected_range(selected_range, cx);
+            true
+        });
+
+        if did_format {
+            let source = self.documents[index].state.read(cx).value().to_string();
+            self.documents[index].document.set_source(source);
+            self.file_message = "Markdown formatting applied".to_string();
+            self.persist_session();
+            cx.notify();
+        }
     }
 
     fn close_active_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
@@ -882,6 +916,31 @@ impl Render for ArtemisApp {
                 },
             ))
             .child(tabs)
+            .child(Toolbar::render_markdown_format_bar(
+                MarkdownFormatActions {
+                    bold: cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.wrap_active_selection("**", "**", window, cx);
+                    }),
+                    italic: cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.wrap_active_selection("*", "*", window, cx);
+                    }),
+                    underline: cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.wrap_active_selection("__", "__", window, cx);
+                    }),
+                    strikethrough: cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.wrap_active_selection("~~", "~~", window, cx);
+                    }),
+                    inline_code: cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.wrap_active_selection("`", "`", window, cx);
+                    }),
+                    link: cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.wrap_active_selection("[", "](url)", window, cx);
+                    }),
+                    spoiler: cx.listener(|this, _: &ClickEvent, window, cx| {
+                        this.wrap_active_selection("||", "||", window, cx);
+                    }),
+                },
+            ))
             .child(
                 div()
                     .flex_1()

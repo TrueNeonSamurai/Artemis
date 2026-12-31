@@ -2,6 +2,7 @@ extern crate gpui_kit as gpui;
 
 mod app;
 mod document;
+mod formatting;
 mod markdown;
 mod recent;
 mod session;
