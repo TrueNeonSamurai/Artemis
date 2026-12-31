@@ -116,9 +116,11 @@ mod tests {
 
     #[test]
     fn tables_and_checklists_are_enabled() {
-        let html = render("| Task |\n| --- |\n| [x] Done |");
-        assert!(html.contains("<table>"));
-        assert!(html.contains("type=\"checkbox\""));
+        let table_html = render("| Task |\n| --- |\n| Done |");
+        let checklist_html = render("- [x] Done");
+
+        assert!(table_html.contains("<table>"));
+        assert!(checklist_html.contains("type=\"checkbox\""));
     }
 
     #[test]
