@@ -79,6 +79,7 @@ impl ArtemisApp {
             let state = cx.new(|cx| {
                 EditorState::new(window, cx)
                     .language("markdown")
+                    .line_number(true)
                     .default_value(&source)
             });
             let document = crate::document::Document::restore(source, saved.path, saved.dirty);
@@ -511,7 +512,9 @@ impl ArtemisApp {
         self.documents.remove(index);
 
         if self.documents.is_empty() {
-            let state = cx.new(|cx| EditorState::new(window, cx).language("markdown"));
+            let state = cx.new(|cx| EditorState::new(window, cx)
+                .language("markdown")
+                .line_number(true));
             self.documents.push(OpenDocument {
                 title: "Untitled.md".to_string(),
                 state,
@@ -605,7 +608,9 @@ impl ArtemisApp {
 
     fn add_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
         let number = self.documents.len() + 1;
-        let state = cx.new(|cx| EditorState::new(window, cx).language("markdown"));
+        let state = cx.new(|cx| EditorState::new(window, cx)
+                .language("markdown")
+                .line_number(true));
         let index = self.documents.len();
         let subscription = cx.subscribe(&state, move |this, state, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
