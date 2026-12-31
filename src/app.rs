@@ -854,31 +854,31 @@ impl Render for ArtemisApp {
                 active_title,
                 ToolbarActions {
                     toggle: cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.sidebar_collapsed = !this.sidebar_collapsed;
-                    cx.notify();
-                }),
+                        this.sidebar_collapsed = !this.sidebar_collapsed;
+                        cx.notify();
+                    }),
                     find: cx.listener(|this, _: &ClickEvent, _, cx| {
-                    let state = this.documents[this.active_document].state.clone();
-                    state.update(cx, |state, cx| state.open_search(false, cx));
-                }),
+                        let state = this.documents[this.active_document].state.clone();
+                        state.update(cx, |state, cx| state.open_search(false, cx));
+                    }),
                     open: cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.open_document(window, cx);
-                }),
+                        this.open_document(window, cx);
+                    }),
                     save: cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.save_active_document(cx);
-                }),
+                        this.save_active_document(cx);
+                    }),
                     save_all: cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.save_all_documents(cx);
-                }),
+                        this.save_all_documents(cx);
+                    }),
                     save_as: cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.save_active_document_as(cx);
-                }),
+                        this.save_active_document_as(cx);
+                    }),
                     export_html: cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.export_active_document_html(cx);
-                }),
+                        this.export_active_document_html(cx);
+                    }),
                     toggle_preview: cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.toggle_preview(cx);
-                }),
+                        this.toggle_preview(cx);
+                    }),
                 },
             ))
             .child(tabs)

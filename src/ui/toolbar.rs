@@ -1,7 +1,4 @@
-use gpui::{
-    App, ClickEvent, FontWeight, IntoElement, StatefulInteractiveElement, Window, div, prelude::*,
-    px, rgb,
-};
+use gpui::{FontWeight, IntoElement, StatefulInteractiveElement, div, prelude::*, px, rgb};
 
 pub struct ToolbarActions<Toggle, Find, Open, Save, SaveAll, SaveAs, ExportHtml, TogglePreview> {
     pub toggle: Toggle,
