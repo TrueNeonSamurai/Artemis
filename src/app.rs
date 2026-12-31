@@ -294,6 +294,72 @@ impl ArtemisApp {
         saved
     }
 
+    fn save_all_documents(&mut self, cx: &mut gpui::Context<Self>) {
+        let mut saved_count = 0usize;
+
+        for index in 0..self.documents.len() {
+            if !self.documents[index].document.is_dirty() {
+                continue;
+            }
+
+            let suggested_name = self.documents[index].title.clone();
+            let save_result = if self.documents[index].document.path().is_some() {
+                self.documents[index].document.save().map(|()| None)
+            } else {
+                let Some(path) = FileDialog::new()
+                    .add_filter("Markdown", &["md", "markdown", "mdown"])
+                    .set_file_name(&suggested_name)
+                    .save_file()
+                else {
+                    self.recent_files = crate::recent::load();
+                    self.file_message = if saved_count == 0 {
+                        "Save All cancelled; changes kept".to_string()
+                    } else {
+                        format!("Save All cancelled after saving {saved_count} document(s)")
+                    };
+                    self.persist_session();
+                    cx.notify();
+                    return;
+                };
+
+                self.documents[index]
+                    .document
+                    .save_to(&path)
+                    .map(|()| Some(path))
+            };
+
+            match save_result {
+                Ok(save_as_path) => {
+                    if let Some(path) = save_as_path.as_deref() {
+                        self.documents[index].title = file_title(path);
+                    }
+                    if let Some(path) = self.documents[index].document.path().map(Path::to_path_buf)
+                    {
+                        crate::recent::record(&path);
+                    }
+                    saved_count += 1;
+                }
+                Err(error) => {
+                    let title = self.documents[index].title.clone();
+                    self.recent_files = crate::recent::load();
+                    self.file_message = format!("Save All stopped at {title}: {error}");
+                    self.persist_session();
+                    cx.notify();
+                    return;
+                }
+            }
+        }
+
+        self.recent_files = crate::recent::load();
+        self.file_message = if saved_count == 0 {
+            "All documents are already saved".to_string()
+        } else {
+            format!("Saved {saved_count} document(s)")
+        };
+        self.persist_session();
+        cx.notify();
+    }
+
     fn close_active_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
         let index = self.active_document;
         self.close_document(index, window, cx);
@@ -624,6 +690,9 @@ impl Render for ArtemisApp {
                 }),
                 cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.save_active_document(cx);
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.save_all_documents(cx);
                 }),
                 cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.save_active_document_as(cx);
