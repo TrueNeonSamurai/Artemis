@@ -513,10 +513,12 @@ impl ArtemisApp {
         self.documents.remove(index);
 
         if self.documents.is_empty() {
-            let state = cx.new(|cx| EditorState::new(window, cx)
-                .language("markdown")
-                .line_number(true)
-                .folding(true));
+            let state = cx.new(|cx| {
+                EditorState::new(window, cx)
+                    .language("markdown")
+                    .line_number(true)
+                    .folding(true)
+            });
             self.documents.push(OpenDocument {
                 title: "Untitled.md".to_string(),
                 state,
@@ -610,10 +612,12 @@ impl ArtemisApp {
 
     fn add_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
         let number = self.documents.len() + 1;
-        let state = cx.new(|cx| EditorState::new(window, cx)
+        let state = cx.new(|cx| {
+            EditorState::new(window, cx)
                 .language("markdown")
                 .line_number(true)
-                .folding(true));
+                .folding(true)
+        });
         let index = self.documents.len();
         let subscription = cx.subscribe(&state, move |this, state, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
