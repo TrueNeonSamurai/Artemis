@@ -21,7 +21,16 @@ impl Toolbar {
         sidebar_collapsed: bool,
         preview_visible: bool,
         active_title: String,
-        actions: ToolbarActions<Toggle, Find, Open, Save, SaveAll, SaveAs, ExportHtml, TogglePreview>,
+        actions: ToolbarActions<
+            Toggle,
+            Find,
+            Open,
+            Save,
+            SaveAll,
+            SaveAs,
+            ExportHtml,
+            TogglePreview,
+        >,
     ) -> impl IntoElement
     where
         Toggle: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
