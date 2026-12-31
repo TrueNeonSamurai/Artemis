@@ -15,7 +15,7 @@ use gpui_kit::*;
 
 #[cfg(target_os = "windows")]
 fn install_panic_file_logger() {
-    use std::fs::{create_dir_all, OpenOptions};
+    use std::fs::{OpenOptions, create_dir_all};
     use std::io::Write;
     use std::path::PathBuf;
     use std::time::{SystemTime, UNIX_EPOCH};
