@@ -64,9 +64,12 @@ impl Editor {
                                     .text_color(rgb(0xff85877f))
                                     .child("LIVE PREVIEW"),
                             )
-                            .child(div().flex_1().min_h(px(0.)).child(
-                                TextView::html("artemis-live-preview", preview_html).scrollable(true),
-                            )),
+                            .child(
+                                div().flex_1().min_h(px(0.)).child(
+                                    TextView::html("artemis-live-preview", preview_html)
+                                        .scrollable(true),
+                                ),
+                            ),
                     )
             })
     }

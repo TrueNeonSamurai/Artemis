@@ -917,7 +917,11 @@ impl Render for ArtemisApp {
                                 }),
                         )
                     })
-                    .child(Editor::render_panel(active_state, preview_html, preview_visible)),
+                    .child(Editor::render_panel(
+                        active_state,
+                        preview_html,
+                        preview_visible,
+                    )),
             )
             .child(StatusBar::render_bar(
                 active_document.document.line_count(),

@@ -129,7 +129,11 @@ impl Toolbar {
                     .text_sm()
                     .hover(|style| style.bg(rgb(0xff343a43)))
                     .on_click(toggle_preview)
-                    .child(if preview_visible { "Hide Preview" } else { "Show Preview" }),
+                    .child(if preview_visible {
+                        "Hide Preview"
+                    } else {
+                        "Show Preview"
+                    }),
             )
             .child(
                 div()
