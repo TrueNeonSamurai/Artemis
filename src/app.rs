@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 gpui::actions!(
     artemis_actions,
-    [NewFile, OpenFile, SaveFile, SaveFileAs, CloseTab]
+    [NewFile, OpenFile, SaveFile, SaveFileAs, CloseTab, TogglePreview]
 );
 
 pub fn bind_keys(cx: &mut App) {
@@ -18,6 +18,7 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("secondary-s", SaveFile, Some("Artemis")),
         KeyBinding::new("secondary-shift-s", SaveFileAs, Some("Artemis")),
         KeyBinding::new("secondary-w", CloseTab, Some("Artemis")),
+        KeyBinding::new("secondary-shift-p", TogglePreview, Some("Artemis")),
     ]);
 }
 
@@ -391,6 +392,11 @@ impl ArtemisApp {
                 self.file_message = format!("HTML export failed: {error}");
             }
         }
+        cx.notify();
+    }
+
+    fn toggle_preview(&mut self, cx: &mut gpui::Context<Self>) {
+        self.preview_visible = !self.preview_visible;
         cx.notify();
     }
 
@@ -824,6 +830,9 @@ impl Render for ArtemisApp {
             .on_action(cx.listener(|this, _: &CloseTab, window, cx| {
                 this.close_active_document(window, cx);
             }))
+            .on_action(cx.listener(|this, _: &TogglePreview, _, cx| {
+                this.toggle_preview(cx);
+            }))
             .size_full()
             .flex()
             .flex_col()
@@ -856,8 +865,7 @@ impl Render for ArtemisApp {
                     this.export_active_document_html(cx);
                 }),
                 cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.preview_visible = !this.preview_visible;
-                    cx.notify();
+                    this.toggle_preview(cx);
                 }),
             ))
             .child(tabs)
