@@ -719,7 +719,6 @@ tr:nth-child(even) td {{ background: #fafbf9; }}
     )
 }
 
-
 #[cfg(test)]
 mod export_tests {
     use super::{build_export_html, escape_html_text};
