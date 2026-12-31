@@ -18,15 +18,58 @@ gpui::actions!(
     ]
 );
 
+#[cfg(target_os = "macos")]
+fn platform_key_bindings() -> [KeyBinding; 6] {
+    [
+        KeyBinding::new("cmd-n", NewFile, Some("Artemis")),
+        KeyBinding::new("cmd-o", OpenFile, Some("Artemis")),
+        KeyBinding::new("cmd-s", SaveFile, Some("Artemis")),
+        KeyBinding::new("cmd-shift-s", SaveFileAs, Some("Artemis")),
+        KeyBinding::new("cmd-w", CloseTab, Some("Artemis")),
+        KeyBinding::new("cmd-shift-p", TogglePreview, Some("Artemis")),
+    ]
+}
+
+#[cfg(not(target_os = "macos"))]
+fn platform_key_bindings() -> [KeyBinding; 6] {
+    [
+        KeyBinding::new("ctrl-n", NewFile, Some("Artemis")),
+        KeyBinding::new("ctrl-o", OpenFile, Some("Artemis")),
+        KeyBinding::new("ctrl-s", SaveFile, Some("Artemis")),
+        KeyBinding::new("ctrl-shift-s", SaveFileAs, Some("Artemis")),
+        KeyBinding::new("ctrl-w", CloseTab, Some("Artemis")),
+        KeyBinding::new("ctrl-shift-p", TogglePreview, Some("Artemis")),
+    ]
+}
+
 pub fn bind_keys(cx: &mut App) {
-    cx.bind_keys([
-        KeyBinding::new("secondary-n", NewFile, Some("Artemis")),
-        KeyBinding::new("secondary-o", OpenFile, Some("Artemis")),
-        KeyBinding::new("secondary-s", SaveFile, Some("Artemis")),
-        KeyBinding::new("secondary-shift-s", SaveFileAs, Some("Artemis")),
-        KeyBinding::new("secondary-w", CloseTab, Some("Artemis")),
-        KeyBinding::new("secondary-shift-p", TogglePreview, Some("Artemis")),
-    ]);
+    cx.bind_keys(platform_key_bindings());
+}
+
+#[cfg(test)]
+mod keybinding_tests {
+    use super::*;
+
+    #[test]
+    fn explicit_windows_and_macos_shortcuts_are_valid() {
+        let _windows = [
+            KeyBinding::new("ctrl-n", NewFile, Some("Artemis")),
+            KeyBinding::new("ctrl-o", OpenFile, Some("Artemis")),
+            KeyBinding::new("ctrl-s", SaveFile, Some("Artemis")),
+            KeyBinding::new("ctrl-shift-s", SaveFileAs, Some("Artemis")),
+            KeyBinding::new("ctrl-w", CloseTab, Some("Artemis")),
+            KeyBinding::new("ctrl-shift-p", TogglePreview, Some("Artemis")),
+        ];
+
+        let _macos = [
+            KeyBinding::new("cmd-n", NewFile, Some("Artemis")),
+            KeyBinding::new("cmd-o", OpenFile, Some("Artemis")),
+            KeyBinding::new("cmd-s", SaveFile, Some("Artemis")),
+            KeyBinding::new("cmd-shift-s", SaveFileAs, Some("Artemis")),
+            KeyBinding::new("cmd-w", CloseTab, Some("Artemis")),
+            KeyBinding::new("cmd-shift-p", TogglePreview, Some("Artemis")),
+        ];
+    }
 }
 
 use crate::ui::{
