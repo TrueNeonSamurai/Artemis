@@ -80,6 +80,7 @@ impl ArtemisApp {
                 EditorState::new(window, cx)
                     .language("markdown")
                     .line_number(true)
+                .folding(true)
                     .default_value(&source)
             });
             let document = crate::document::Document::restore(source, saved.path, saved.dirty);
@@ -514,7 +515,8 @@ impl ArtemisApp {
         if self.documents.is_empty() {
             let state = cx.new(|cx| EditorState::new(window, cx)
                 .language("markdown")
-                .line_number(true));
+                .line_number(true)
+                .folding(true));
             self.documents.push(OpenDocument {
                 title: "Untitled.md".to_string(),
                 state,
@@ -610,7 +612,8 @@ impl ArtemisApp {
         let number = self.documents.len() + 1;
         let state = cx.new(|cx| EditorState::new(window, cx)
                 .language("markdown")
-                .line_number(true));
+                .line_number(true)
+                .folding(true));
         let index = self.documents.len();
         let subscription = cx.subscribe(&state, move |this, state, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
