@@ -109,6 +109,7 @@ impl Document {
     }
 
     /// Monotonically advances when the source changes.
+    #[cfg(test)]
     pub fn revision(&self) -> u64 {
         self.revision
     }

@@ -3,21 +3,25 @@ use gpui::{
     px, rgb,
 };
 
+pub struct ToolbarActions<Toggle, Find, Open, Save, SaveAll, SaveAs, ExportHtml, TogglePreview> {
+    pub toggle: Toggle,
+    pub find: Find,
+    pub open: Open,
+    pub save: Save,
+    pub save_all: SaveAll,
+    pub save_as: SaveAs,
+    pub export_html: ExportHtml,
+    pub toggle_preview: TogglePreview,
+}
+
 pub struct Toolbar;
 
 impl Toolbar {
-    pub fn render_bar(
+    pub fn render_bar<Toggle, Find, Open, Save, SaveAll, SaveAs, ExportHtml, TogglePreview>(
         sidebar_collapsed: bool,
         preview_visible: bool,
         active_title: String,
-        toggle: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-        find: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-        open: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-        save: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-        save_all: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-        save_as: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-        export_html: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-        toggle_preview: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        actions: ToolbarActions<Toggle, Find, Open, Save, SaveAll, SaveAs, ExportHtml, TogglePreview>,
     ) -> impl IntoElement {
         div()
             .h(px(46.))
@@ -35,7 +39,7 @@ impl Toolbar {
                     .text_color(rgb(0xffd9dde3))
                     .text_sm()
                     .cursor_pointer()
-                    .on_click(toggle)
+                    .on_click(actions.toggle)
                     .child(if sidebar_collapsed { "☰" } else { "◧" }),
             )
             .child(
@@ -63,7 +67,7 @@ impl Toolbar {
                     .text_color(rgb(0xffd9dde3))
                     .text_sm()
                     .hover(|style| style.bg(rgb(0xff343a43)))
-                    .on_click(find)
+                    .on_click(actions.find)
                     .child("Find"),
             )
             .child(
@@ -76,7 +80,7 @@ impl Toolbar {
                     .text_color(rgb(0xffd9dde3))
                     .text_sm()
                     .hover(|style| style.bg(rgb(0xff343a43)))
-                    .on_click(open)
+                    .on_click(actions.open)
                     .child("Open"),
             )
             .child(
@@ -89,7 +93,7 @@ impl Toolbar {
                     .text_color(rgb(0xffd9dde3))
                     .text_sm()
                     .hover(|style| style.bg(rgb(0xff343a43)))
-                    .on_click(save)
+                    .on_click(actions.save)
                     .child("Save"),
             )
             .child(
@@ -102,7 +106,7 @@ impl Toolbar {
                     .text_color(rgb(0xffd9dde3))
                     .text_sm()
                     .hover(|style| style.bg(rgb(0xff343a43)))
-                    .on_click(save_all)
+                    .on_click(actions.save_all)
                     .child("Save All"),
             )
             .child(
@@ -115,7 +119,7 @@ impl Toolbar {
                     .text_color(rgb(0xffd9dde3))
                     .text_sm()
                     .hover(|style| style.bg(rgb(0xff343a43)))
-                    .on_click(save_as)
+                    .on_click(actions.save_as)
                     .child("Save As"),
             )
             .child(
@@ -128,7 +132,7 @@ impl Toolbar {
                     .text_color(rgb(0xffd9dde3))
                     .text_sm()
                     .hover(|style| style.bg(rgb(0xff343a43)))
-                    .on_click(toggle_preview)
+                    .on_click(actions.toggle_preview)
                     .child(if preview_visible {
                         "Hide Preview"
                     } else {
@@ -145,7 +149,7 @@ impl Toolbar {
                     .text_color(rgb(0xffd9dde3))
                     .text_sm()
                     .hover(|style| style.bg(rgb(0xff343a43)))
-                    .on_click(export_html)
+                    .on_click(actions.export_html)
                     .child("Export HTML"),
             )
     }

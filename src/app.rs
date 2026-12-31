@@ -29,7 +29,11 @@ pub fn bind_keys(cx: &mut App) {
     ]);
 }
 
-use crate::ui::{editor::Editor, status_bar::StatusBar, toolbar::Toolbar};
+use crate::ui::{
+    editor::Editor,
+    status_bar::StatusBar,
+    toolbar::{Toolbar, ToolbarActions},
+};
 
 struct OpenDocument {
     title: String,
@@ -719,40 +723,6 @@ tr:nth-child(even) td {{ background: #fafbf9; }}
     )
 }
 
-#[cfg(test)]
-mod export_tests {
-    use super::{build_export_html, escape_html_text};
-
-    #[test]
-    fn html_title_escapes_all_special_characters() {
-        assert_eq!(
-            escape_html_text("& < > \" '"),
-            "&amp; &lt; &gt; &quot; &#39;"
-        );
-    }
-
-    #[test]
-    fn export_html_wraps_rendered_markdown_in_a_complete_document() {
-        let html = build_export_html("Notes & <Draft>", "<h1>Hello</h1>");
-
-        assert!(html.starts_with("<!doctype html>"));
-        assert!(html.contains("<meta charset=\"utf-8\">"));
-        assert!(html.contains("<meta name=\"viewport\""));
-        assert!(html.contains("<title>Notes &amp; &lt;Draft&gt;</title>"));
-        assert!(html.contains("<main>\n<h1>Hello</h1>\n</main>"));
-        assert!(html.ends_with("</html>\n"));
-    }
-
-    #[test]
-    fn export_html_includes_responsive_document_styles() {
-        let html = build_export_html("Notes", "<p>Body</p>");
-
-        assert!(html.contains("max-width: 900px"));
-        assert!(html.contains("@media (max-width: 640px)"));
-        assert!(html.contains("<p>Body</p>"));
-    }
-}
-
 impl Render for ArtemisApp {
     fn render(&mut self, _window: &mut Window, cx: &mut gpui::Context<Self>) -> impl IntoElement {
         let collapsed = self.sidebar_collapsed;
@@ -882,32 +852,34 @@ impl Render for ArtemisApp {
                 collapsed,
                 preview_visible,
                 active_title,
-                cx.listener(|this, _: &ClickEvent, _, cx| {
+                ToolbarActions {
+                    toggle: cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.sidebar_collapsed = !this.sidebar_collapsed;
                     cx.notify();
                 }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    find: cx.listener(|this, _: &ClickEvent, _, cx| {
                     let state = this.documents[this.active_document].state.clone();
                     state.update(cx, |state, cx| state.open_search(false, cx));
                 }),
-                cx.listener(|this, _: &ClickEvent, window, cx| {
+                    open: cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.open_document(window, cx);
                 }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    save: cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.save_active_document(cx);
                 }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    save_all: cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.save_all_documents(cx);
                 }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    save_as: cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.save_active_document_as(cx);
                 }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    export_html: cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.export_active_document_html(cx);
                 }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    toggle_preview: cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.toggle_preview(cx);
                 }),
+                },
             ))
             .child(tabs)
             .child(
@@ -979,5 +951,39 @@ impl Render for ArtemisApp {
                 active_document.document.is_dirty(),
                 self.file_message.clone(),
             ))
+    }
+}
+
+#[cfg(test)]
+mod export_tests {
+    use super::{build_export_html, escape_html_text};
+
+    #[test]
+    fn html_title_escapes_all_special_characters() {
+        assert_eq!(
+            escape_html_text("& < > \" '"),
+            "&amp; &lt; &gt; &quot; &#39;"
+        );
+    }
+
+    #[test]
+    fn export_html_wraps_rendered_markdown_in_a_complete_document() {
+        let html = build_export_html("Notes & <Draft>", "<h1>Hello</h1>");
+
+        assert!(html.starts_with("<!doctype html>"));
+        assert!(html.contains("<meta charset=\"utf-8\">"));
+        assert!(html.contains("<meta name=\"viewport\""));
+        assert!(html.contains("<title>Notes &amp; &lt;Draft&gt;</title>"));
+        assert!(html.contains("<main>\n<h1>Hello</h1>\n</main>"));
+        assert!(html.ends_with("</html>\n"));
+    }
+
+    #[test]
+    fn export_html_includes_responsive_document_styles() {
+        let html = build_export_html("Notes", "<p>Body</p>");
+
+        assert!(html.contains("max-width: 900px"));
+        assert!(html.contains("@media (max-width: 640px)"));
+        assert!(html.contains("<p>Body</p>"));
     }
 }

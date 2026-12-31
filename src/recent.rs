@@ -42,15 +42,17 @@ pub fn record(path: &Path) {
     paths.retain(|existing| existing != path);
     paths.insert(0, path.to_path_buf());
     paths.truncate(10);
-    if std::fs::create_dir_all(directory).is_ok() {
-        if let Ok(bytes) = serde_json::to_vec(&paths) {
-            let temporary = file.with_extension("json.tmp");
-            if std::fs::write(&temporary, bytes).is_ok() {
-                if file.exists() {
-                    let _ = std::fs::remove_file(&file);
-                }
-                let _ = std::fs::rename(temporary, file);
-            }
+    if std::fs::create_dir_all(directory).is_err() {
+        return;
+    }
+    let Ok(bytes) = serde_json::to_vec(&paths) else {
+        return;
+    };
+    let temporary = file.with_extension("json.tmp");
+    if std::fs::write(&temporary, bytes).is_ok() {
+        if file.exists() {
+            let _ = std::fs::remove_file(&file);
         }
+        let _ = std::fs::rename(temporary, file);
     }
 }
