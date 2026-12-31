@@ -360,6 +360,38 @@ impl ArtemisApp {
         cx.notify();
     }
 
+    fn export_active_document_html(&mut self, cx: &mut gpui::Context<Self>) {
+        let title = self.documents[self.active_document].title.clone();
+        let stem = Path::new(&title)
+            .file_stem()
+            .and_then(|name| name.to_str())
+            .filter(|name| !name.is_empty())
+            .unwrap_or("Untitled");
+        let suggested_name = format!("{stem}.html");
+
+        let Some(path) = FileDialog::new()
+            .add_filter("HTML", &["html", "htm"])
+            .set_file_name(&suggested_name)
+            .save_file()
+        else {
+            self.file_message = "HTML export cancelled".to_string();
+            cx.notify();
+            return;
+        };
+
+        let body = self.documents[self.active_document].document.render_html();
+        let html = build_export_html(&title, &body);
+        match std::fs::write(&path, html) {
+            Ok(()) => {
+                self.file_message = format!("Exported {}", file_title(&path));
+            }
+            Err(error) => {
+                self.file_message = format!("HTML export failed: {error}");
+            }
+        }
+        cx.notify();
+    }
+
     fn close_active_document(&mut self, window: &mut Window, cx: &mut gpui::Context<Self>) {
         let index = self.active_document;
         self.close_document(index, window, cx);
@@ -553,6 +585,125 @@ fn file_title(path: &Path) -> String {
         .to_string()
 }
 
+fn escape_html_text(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
+fn build_export_html(title: &str, body: &str) -> String {
+    let safe_title = escape_html_text(title);
+    format!(
+        r#"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{safe_title}</title>
+<style>
+:root {{ color-scheme: light; }}
+* {{ box-sizing: border-box; }}
+body {{
+    margin: 0;
+    padding: 40px 20px;
+    background: #f2f3f0;
+    color: #272b25;
+    font: 16px/1.7 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}}
+main {{
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 52px 64px;
+    background: #fff;
+    border: 1px solid #e2e5de;
+    border-radius: 16px;
+    box-shadow: 0 12px 36px rgba(25, 32, 21, .07);
+    overflow-wrap: anywhere;
+}}
+h1, h2, h3, h4, h5, h6 {{
+    color: #20251e;
+    line-height: 1.25;
+    margin: 1.6em 0 .65em;
+}}
+h1 {{ margin-top: 0; font-size: 2.25rem; }}
+p {{ margin: 0 0 1em; }}
+a {{ color: #236b43; text-decoration-thickness: 1px; text-underline-offset: 3px; }}
+img {{ max-width: 100%; height: auto; border-radius: 8px; }}
+hr {{ border: 0; border-top: 1px solid #e1e5dc; margin: 2em 0; }}
+blockquote {{
+    margin: 1.4em 0;
+    padding: .15em 1.1em;
+    border-left: 4px solid #9ab99d;
+    color: #535b50;
+    background: #f6f8f4;
+}}
+ul, ol {{ padding-left: 1.7em; }}
+li {{ margin: .25em 0; }}
+input[type="checkbox"] {{ margin-right: .5em; accent-color: #318653; }}
+code {{
+    padding: .15em .38em;
+    border-radius: 5px;
+    background: #f0f2ed;
+    color: #344537;
+    font: .9em ui-monospace, SFMono-Regular, Consolas, monospace;
+}}
+pre {{
+    overflow-x: auto;
+    padding: 18px 20px;
+    border: 1px solid #e2e6df;
+    border-radius: 10px;
+    background: #f7f8f5;
+    line-height: 1.55;
+}}
+pre code {{ padding: 0; background: transparent; color: inherit; }}
+table {{ width: 100%; border-collapse: collapse; margin: 1.4em 0; }}
+th, td {{ padding: 9px 12px; border: 1px solid #dfe4da; text-align: left; }}
+th {{ background: #f2f5ef; }}
+tr:nth-child(even) td {{ background: #fafbf9; }}
+.spoiler {{
+    padding: 0 .2em;
+    border-radius: 3px;
+    background: #30352f;
+    color: transparent;
+    cursor: pointer;
+}}
+.spoiler:hover, .spoiler:focus {{ color: #fff; }}
+.markdown-alert {{
+    margin: 1.2em 0;
+    padding: 12px 16px;
+    border-left: 4px solid #8ba78f;
+    border-radius: 6px;
+    background: #f4f7f2;
+}}
+.markdown-alert-title {{ margin: 0 0 .4em; font-weight: 700; }}
+.markdown-alert-warning, .markdown-alert-caution {{ border-left-color: #c58b43; }}
+.markdown-alert-important {{ border-left-color: #8d7ac4; }}
+.artemis-tenor-embed {{ margin: 1.5em 0; }}
+.artemis-tenor-embed iframe {{
+    width: min(100%, 560px);
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 10px;
+}}
+@media (max-width: 640px) {{
+    body {{ padding: 0; background: #fff; }}
+    main {{ padding: 28px 20px; border: 0; border-radius: 0; box-shadow: none; }}
+}}
+</style>
+</head>
+<body>
+<main>
+{body}
+</main>
+</body>
+</html>
+"#
+    )
+}
+
 impl Render for ArtemisApp {
     fn render(&mut self, _window: &mut Window, cx: &mut gpui::Context<Self>) -> impl IntoElement {
         let collapsed = self.sidebar_collapsed;
@@ -696,6 +847,9 @@ impl Render for ArtemisApp {
                 }),
                 cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.save_active_document_as(cx);
+                }),
+                cx.listener(|this, _: &ClickEvent, _, cx| {
+                    this.export_active_document_html(cx);
                 }),
             ))
             .child(tabs)
