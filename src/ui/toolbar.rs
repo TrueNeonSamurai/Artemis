@@ -1,4 +1,7 @@
-use gpui::{FontWeight, IntoElement, StatefulInteractiveElement, div, prelude::*, px, rgb};
+use gpui::{
+    App, ClickEvent, FontWeight, IntoElement, StatefulInteractiveElement, Window, div, prelude::*,
+    px, rgb,
+};
 
 pub struct ToolbarActions<Toggle, Find, Open, Save, SaveAll, SaveAs, ExportHtml, TogglePreview> {
     pub toggle: Toggle,
@@ -19,7 +22,17 @@ impl Toolbar {
         preview_visible: bool,
         active_title: String,
         actions: ToolbarActions<Toggle, Find, Open, Save, SaveAll, SaveAs, ExportHtml, TogglePreview>,
-    ) -> impl IntoElement {
+    ) -> impl IntoElement
+    where
+        Toggle: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        Find: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        Open: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        Save: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        SaveAll: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        SaveAs: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        ExportHtml: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+        TogglePreview: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    {
         div()
             .h(px(46.))
             .w_full()
