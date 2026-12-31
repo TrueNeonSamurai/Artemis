@@ -14,7 +14,15 @@ pub struct ToolbarActions<Toggle, Find, Open, Save, SaveAll, SaveAs, ExportHtml,
     pub toggle_preview: TogglePreview,
 }
 
-pub struct MarkdownFormatActions<Bold, Italic, Underline, Strikethrough, InlineCode, Link, Spoiler> {
+pub struct MarkdownFormatActions<
+    Bold,
+    Italic,
+    Underline,
+    Strikethrough,
+    InlineCode,
+    Link,
+    Spoiler,
+> {
     pub bold: Bold,
     pub italic: Italic,
     pub underline: Underline,
@@ -213,7 +221,15 @@ impl Toolbar {
         Link,
         Spoiler,
     >(
-        actions: MarkdownFormatActions<Bold, Italic, Underline, Strikethrough, InlineCode, Link, Spoiler>,
+        actions: MarkdownFormatActions<
+            Bold,
+            Italic,
+            Underline,
+            Strikethrough,
+            InlineCode,
+            Link,
+            Spoiler,
+        >,
     ) -> impl IntoElement
     where
         Bold: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -250,5 +266,4 @@ impl Toolbar {
             .child(format_button("format-link", "Link", actions.link))
             .child(format_button("format-spoiler", "Spoiler", actions.spoiler))
     }
-
 }
