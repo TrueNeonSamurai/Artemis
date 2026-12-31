@@ -46,12 +46,7 @@ fn show_startup_error(message: &str) {
 
     #[link(name = "user32")]
     unsafe extern "system" {
-        fn MessageBoxW(
-            hwnd: *mut c_void,
-            text: *const u16,
-            caption: *const u16,
-            kind: u32,
-        ) -> i32;
+        fn MessageBoxW(hwnd: *mut c_void, text: *const u16, caption: *const u16, kind: u32) -> i32;
     }
 
     let text: Vec<u16> = message.encode_utf16().chain(std::iter::once(0)).collect();
@@ -80,17 +75,32 @@ fn main() {
     {
         install_panic_file_logger();
         append_startup_log("Artemis process started.");
+        append_startup_log("Entering GPUI application event loop.");
     }
 
     gpui_kit::application().with_assets(Assets).run(|cx| {
+        #[cfg(target_os = "windows")]
+        append_startup_log("GPUI application callback entered.");
+
         gpui_kit::init(cx);
+
+        #[cfg(target_os = "windows")]
+        append_startup_log("GPUI initialized.");
+
         app::bind_keys(cx);
 
         #[cfg(target_os = "windows")]
-        append_startup_log("GPUI initialized; requesting the main window.");
+        append_startup_log("Keyboard bindings registered; requesting the main window.");
 
         let opening = gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
+            #[cfg(target_os = "windows")]
+            append_startup_log("Main window creation callback entered.");
+
             let app = cx.new(|cx| app::ArtemisApp::new(window, cx));
+
+            #[cfg(target_os = "windows")]
+            append_startup_log("Artemis app state created.");
+
             let app_for_close = app.clone();
             window.on_window_should_close(cx, move |_window, cx| {
                 app_for_close.update(cx, |app, _cx| app.confirm_window_close())
@@ -99,22 +109,20 @@ fn main() {
         });
 
         // Do not send startup failures only to stderr: Windows GUI builds have no console.
-        cx.spawn(async move |_cx| {
-            match opening.await {
-                Ok(_) => {
-                    #[cfg(target_os = "windows")]
-                    append_startup_log("Main window opened successfully.");
+        cx.spawn(async move |_cx| match opening.await {
+            Ok(_) => {
+                #[cfg(target_os = "windows")]
+                append_startup_log("Main window opened successfully.");
+            }
+            Err(error) => {
+                let message = format!("Artemis could not open its main window: {error}");
+                #[cfg(target_os = "windows")]
+                {
+                    append_startup_log(&message);
+                    show_startup_error(&message);
                 }
-                Err(error) => {
-                    let message = format!("Artemis could not open its main window: {error}");
-                    #[cfg(target_os = "windows")]
-                    {
-                        append_startup_log(&message);
-                        show_startup_error(&message);
-                    }
-                    #[cfg(not(target_os = "windows"))]
-                    eprintln!("{message}");
-                }
+                #[cfg(not(target_os = "windows"))]
+                eprintln!("{message}");
             }
         })
         .detach();
